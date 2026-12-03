@@ -1,3 +1,3 @@
 
 # JaChciJmena
-JA JSEM NEREKLA ZE SE TAM MATE PRIHLASIT, ONDREJ KOUT
+verze hry: 1.0 - Vojta

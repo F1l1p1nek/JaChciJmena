@@ -1,5 +1,3 @@
-package main;
-
 import logika.Hra;
 import uiText.TextoveRozhrani;
 

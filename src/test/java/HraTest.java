@@ -9,4 +9,6 @@ public class HraTest {
         Hra hra = new Hra();
         assertFalse(hra.konecHry());
     }
+
+    public void hokuspokus
 }

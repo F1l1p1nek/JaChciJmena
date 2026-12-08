@@ -5,4 +5,5 @@ public interface IHra {
     String vratEpilog();
     boolean konecHry();
     String zpracujPrikaz(String radek);
+    HerniPlan getHerniPlan();
 }

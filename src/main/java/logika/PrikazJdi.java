@@ -18,6 +18,7 @@ public class PrikazJdi implements IPrikaz {
     @Override
     public String provedPrikaz(String... parametry) {
         if (parametry.length == 0) {
+            plan.setCekajiciPrikaz(NAZEV);
             return "Kam mam jit?";
         }
         String cilNazev = parametry[0];

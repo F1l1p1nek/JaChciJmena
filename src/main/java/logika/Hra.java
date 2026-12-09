@@ -78,6 +78,16 @@ public class Hra implements IHra {
             return DialogManager.zpracujVolbu(herniPlan, upraveny);
         }
 
+        // TOTO JE TEN NOVY BLOK PRO DOPLNENI PARAMETRU (napr. "jdi" -> "park")
+        if (herniPlan.getCekajiciPrikaz() != null) {
+            String ulozenyPrikaz = herniPlan.getCekajiciPrikaz();
+            herniPlan.setCekajiciPrikaz(null);
+            String prvniSlovo = upraveny.split("\\s+")[0];
+            if (!platnePrikazy.jePlatnyPrikaz(prvniSlovo)) {
+                upraveny = ulozenyPrikaz + " " + upraveny;
+            }
+        }
+
         String[] slova = upraveny.split("\\s+");
         String nazevPrikazu = slova[0];
         String[] parametry = new String[slova.length - 1];

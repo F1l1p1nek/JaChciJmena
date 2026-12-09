@@ -40,6 +40,7 @@ public class HerniPlan {
     private boolean dvereDomuOdemcene = false;
 
     private String aktivniDialog = null;
+    private String cekajiciPrikaz = null;
     private StavKonce stavKonce = StavKonce.HRA_BEZI;
 
     public HerniPlan() {
@@ -148,6 +149,7 @@ public class HerniPlan {
         ukolVencaAktivni = false;
         dvereDomuOdemcene = false;
         aktivniDialog = null;
+        cekajiciPrikaz = null;
         stavKonce = StavKonce.HRA_BEZI;
         NacitacDat.nactiSvet(this);
     }
@@ -208,4 +210,7 @@ public class HerniPlan {
     public void setAktivniDialog(String aktivniDialog) { this.aktivniDialog = aktivniDialog; }
     public StavKonce getStavKonce() { return stavKonce; }
     public void setStavKonce(StavKonce stavKonce) { this.stavKonce = stavKonce; }
+
+    public String getCekajiciPrikaz() { return cekajiciPrikaz; }
+    public void setCekajiciPrikaz(String cekajiciPrikaz) { this.cekajiciPrikaz = cekajiciPrikaz; }
 }

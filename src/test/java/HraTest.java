@@ -98,11 +98,12 @@ public class HraTest {
         hra.zpracujPrikaz("prohledni kos");
         hra.zpracujPrikaz("vezmi klice");
 
-        // Opiti s Mirkem uvolni cestu bez vraceni penezenky (3 + 2 = 5 -> omdleni, proto snizime na 2)
+        // Opiti s Mirkem uvolni cestu bez vraceni penezenky
         plan.setOpilost(2);
         hra.zpracujPrikaz("mluv mirek");
         hra.zpracujPrikaz("2");
         assertFalse(plan.maPenezenku());
+        plan.setOpilost(3); // zabrani 30% nahodnemu zamotani pri opilosti >= 4
 
         hra.zpracujPrikaz("jdi kebab");
         hra.zpracujPrikaz("jdi dum_sefa");

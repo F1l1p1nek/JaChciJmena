@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Herni plan - drzi mapu sveta, inventar a veskery menici se stav hry Posledni pullitr.
+ * Herni plan - drzi mapu sveta, inventar a veskery menici se stav hry.
  */
 public class HerniPlan {
 

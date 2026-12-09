@@ -13,23 +13,9 @@ public class Hra implements IHra {
     public Hra() {
         herniPlan = new HerniPlan();
         platnePrikazy = new SeznamPrikazu();
-        platnePrikazy.vlozPrikaz(new PrikazJdi(herniPlan));
-        platnePrikazy.vlozPrikaz(new PrikazProhledni(herniPlan));
-        platnePrikazy.vlozPrikaz(new PrikazVezmi(herniPlan));
-        platnePrikazy.vlozPrikaz(new PrikazPoloz(herniPlan));
-        platnePrikazy.vlozPrikaz(new PrikazMluv(herniPlan));
-        platnePrikazy.vlozPrikaz(new PrikazPouzij(herniPlan));
-        platnePrikazy.vlozPrikaz(new PrikazDej(herniPlan));
-        platnePrikazy.vlozPrikaz(new PrikazKup(herniPlan));
-        platnePrikazy.vlozPrikaz(new PrikazCekej(herniPlan));
-        platnePrikazy.vlozPrikaz(new PrikazInventar(herniPlan));
-        platnePrikazy.vlozPrikaz(new PrikazStav(herniPlan));
-        platnePrikazy.vlozPrikaz(new PrikazUkoly(herniPlan));
-        platnePrikazy.vlozPrikaz(new PrikazNapoveda(platnePrikazy));
-        platnePrikazy.vlozPrikaz(new PrikazUloz(herniPlan));
-        platnePrikazy.vlozPrikaz(new PrikazNacti(herniPlan));
-        platnePrikazy.vlozPrikaz(new PrikazKonec(herniPlan));
+        Prikazy.zaregistrujVse(platnePrikazy, herniPlan);
     }
+
 
     @Override
     public String vratUvitani() {

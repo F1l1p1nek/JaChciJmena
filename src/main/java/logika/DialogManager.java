@@ -179,9 +179,9 @@ public class DialogManager {
             case "ali":
                 plan.setAktivniDialog(null);
                 if (volba == 1) {
-                    return new PrikazKup(plan).provedPrikaz("kebab");
+                    return Prikazy.kup(plan, "kebab");
                 } else if (volba == 2) {
-                    return new PrikazKup(plan).provedPrikaz("klobasa");
+                    return Prikazy.kup(plan, "klobasa");
                 }
                 return "Vyber cislo z nabidky.";
 
@@ -203,3 +203,4 @@ public class DialogManager {
         }
     }
 }
+

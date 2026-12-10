@@ -225,4 +225,46 @@ public class HraTest {
         assertTrue(hra.zpracujPrikaz("prohledni trni").contains("jen vetvicky"));
         assertTrue(hra.zpracujPrikaz("prohledni trni").contains("vencovy_klice"));
     }
+
+    @Test
+    public void testPrikazVezmiAPoloz() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        assertEquals("Co mam sebrat?", hra.zpracujPrikaz("vezmi"));
+        assertEquals("Tento predmet tady neni.", hra.zpracujPrikaz("vezmi neexistujici"));
+
+        // Neprenositelny predmet (NABYTEK)
+        Prostor hospoda = plan.getAktualniProstor();
+        hospoda.vlozVec(new Vec("stul", "Tezky dubovy stul.", TypVeci.NABYTEK, null, 0, 0, 0, false));
+        assertEquals("Tento predmet se neda sebrat.", hra.zpracujPrikaz("vezmi stul"));
+
+        // Sebrani a polozeni drobnych
+        hra.zpracujPrikaz("prohledni zem");
+        assertTrue(hra.zpracujPrikaz("vezmi drobne").contains("Sebral jsi drobne"));
+        assertTrue(plan.getKosicek().obsahuje("drobne"));
+        assertEquals(60, plan.getDrobne());
+
+        assertEquals("Co mam polozit?", hra.zpracujPrikaz("poloz"));
+        assertEquals("Tento predmet nemas u sebe.", hra.zpracujPrikaz("poloz klice"));
+        assertEquals("Polozil jsi drobne.", hra.zpracujPrikaz("poloz drobne"));
+        assertFalse(plan.getKosicek().obsahuje("drobne"));
+        assertEquals(0, plan.getDrobne());
+    }
+
+    @Test
+    public void testPrikazMluv() {
+        Hra hra = new Hra();
+
+        assertEquals("S kym mam mluvit?", hra.zpracujPrikaz("mluv"));
+        assertEquals("Nikdo takovy tu neni.", hra.zpracujPrikaz("mluv duch"));
+
+        // Pepa bez bryli odmita mluvit
+        assertTrue(hra.zpracujPrikaz("mluv pepa").contains("Bez bryli"));
+
+        // Zahajeni a ukonceni rozhovoru s Radou (volba 0)
+        assertTrue(hra.zpracujPrikaz("mluv rada").contains("Rada sedi u baru"));
+        assertEquals("Ukoncil jsi rozhovor.", hra.zpracujPrikaz("0"));
+    }
+
 }

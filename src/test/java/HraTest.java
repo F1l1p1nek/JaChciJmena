@@ -3,7 +3,10 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import logika.HerniPlan;
 import logika.Hra;
+import logika.Prostor;
 import logika.StavKonce;
+import logika.TypVeci;
+import logika.Vec;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -163,5 +166,63 @@ public class HraTest {
         novaHra.zpracujPrikaz("nacti");
         assertTrue(novaHra.getHerniPlan().isMaBryleNasazene());
         assertTrue(novaHra.getHerniPlan().getKosicek().obsahuje("bryle"));
+    }
+
+    @Test
+    public void testPrikazJdi() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        assertEquals("Kam mam jit?", hra.zpracujPrikaz("jdi"));
+        assertEquals("Timto smerem cesta nevede.", hra.zpracujPrikaz("jdi sever"));
+
+        // Zamcene hlavni dvere hospody
+        assertTrue(hra.zpracujPrikaz("jdi park").contains("Hlavni dvere jsou zamcene"));
+
+        // Okno bez dostatecne opilosti
+        plan.setOpilost(2);
+        assertTrue(hra.zpracujPrikaz("jdi okno").contains("Jsi moc strizlivy"));
+
+        // Okno s opilosti >= 3
+        plan.setOpilost(3);
+        String vystupOkno = hra.zpracujPrikaz("jdi okno");
+        assertTrue(vystupOkno.contains("Vylezl jsi oknem"));
+        assertTrue(plan.isOdeselOknem());
+        assertEquals("park", plan.getAktualniProstor().getNazev());
+
+        // Cesta z parku blokovana Mirkem
+        assertTrue(hra.zpracujPrikaz("jdi kebab").contains("Mirek sedi primo v ceste"));
+    }
+
+    @Test
+    public void testPrikazProhledni() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        // Prohledani mistnosti
+        assertEquals(plan.getAktualniProstor().dlouhyPopis(false), hra.zpracujPrikaz("prohledni"));
+        assertEquals("Na tomto miste nic zvlastniho neni.", hra.zpracujPrikaz("prohledni strop"));
+
+        // Skryte bryle pod lavici
+        assertTrue(hra.zpracujPrikaz("prohledni lavice").contains("bryle"));
+        assertEquals("Tady uz nic neni.", hra.zpracujPrikaz("prohledni lavice"));
+
+        // Kos v parku - nejdriv moc strizlivy, pak s opilosti 3
+        plan.setAktualniProstor(plan.getProstor("park"));
+        plan.setOpilost(2);
+        assertTrue(hra.zpracujPrikaz("prohledni kos").contains("Do kose se hrabat nebudes"));
+        plan.setOpilost(3);
+        assertTrue(hra.zpracujPrikaz("prohledni kos").contains("klice"));
+
+        // Jizdni rad na zastavce bez bryli a s brylemi
+        plan.setAktualniProstor(plan.getProstor("zastavka"));
+        assertTrue(hra.zpracujPrikaz("prohledni rad").contains("Bez bryli"));
+        plan.setMaBryleNasazene(true);
+        assertTrue(hra.zpracujPrikaz("prohledni rad").contains("Linka c. 14"));
+
+        // Trni ve zkratce (vyzaduje bryle a 2x prohledat)
+        plan.setAktualniProstor(plan.getProstor("zkratka"));
+        assertTrue(hra.zpracujPrikaz("prohledni trni").contains("jen vetvicky"));
+        assertTrue(hra.zpracujPrikaz("prohledni trni").contains("vencovy_klice"));
     }
 }

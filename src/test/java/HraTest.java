@@ -324,4 +324,43 @@ public class HraTest {
         assertTrue(hra.zpracujPrikaz("dej klobasa brutus").contains("zavrtel ocasem"));
         assertTrue(plan.isBrutusUklidnen());
     }
+
+    @Test
+    public void testPrikazKup() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        assertEquals("Co chces koupit?", hra.zpracujPrikaz("kup"));
+        assertEquals("Tady nic takoveho nekoupis.", hra.zpracujPrikaz("kup kebab"));
+
+        // Nakup piva v hospode z drobnych
+        assertTrue(hra.zpracujPrikaz("kup pivo").contains("Nemas dostatek penez"));
+        hra.zpracujPrikaz("prohledni zem");
+        hra.zpracujPrikaz("vezmi drobne");
+        assertTrue(hra.zpracujPrikaz("kup pivo").contains("Koupil jsi pivo"));
+        assertEquals(30, plan.getDrobne());
+
+        // Nakup kebabu a klobasy u stanku z penezenky
+        plan.setAktualniProstor(plan.getProstor("kebab"));
+        assertTrue(hra.zpracujPrikaz("kup kebab").contains("Nemas dostatek penez"));
+        plan.getKosicek().vloz(Vec.vytvorPenezenku());
+        assertTrue(hra.zpracujPrikaz("kup kebab").contains("Koupil jsi horky kebab"));
+        assertTrue(hra.zpracujPrikaz("kup klobasa").contains("Koupil jsi klobasu"));
+        assertEquals(120, plan.getPenizeVPenezence());
+    }
+
+    @Test
+    public void testPrikazCekej() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        // Cekani uvnitr hospody
+        assertEquals("Chvili jsi pockal.", hra.zpracujPrikaz("cekej"));
+
+        // Cekani na autobus na zastavce (3x)
+        plan.setAktualniProstor(plan.getProstor("zastavka"));
+        assertTrue(hra.zpracujPrikaz("cekej").contains("1/3"));
+        assertTrue(hra.zpracujPrikaz("cekej").contains("2/3"));
+        assertTrue(hra.zpracujPrikaz("cekej").contains("prave prijel autobus"));
+    }
 }

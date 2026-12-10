@@ -268,7 +268,6 @@ public class HraTest {
     }
 
 
-
     @Test
     public void testPrikazPouzij() {
         Hra hra = new Hra();
@@ -362,5 +361,54 @@ public class HraTest {
         assertTrue(hra.zpracujPrikaz("cekej").contains("1/3"));
         assertTrue(hra.zpracujPrikaz("cekej").contains("2/3"));
         assertTrue(hra.zpracujPrikaz("cekej").contains("prave prijel autobus"));
+    }
+
+
+    @Test
+    public void testInformacniPrikazyInventarStavUkolyNapoveda() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        hra.zpracujPrikaz("prohledni lavice");
+        hra.zpracujPrikaz("vezmi bryle");
+        hra.zpracujPrikaz("pouzij bryle");
+
+        // inventar
+        String inv = hra.zpracujPrikaz("inventar");
+        assertTrue(inv.contains("bryle"));
+        assertTrue(inv.contains("nasazene na ocich"));
+
+        // stav (pri opilosti 3 maskuje teplo, pri 2 ukaze cislo)
+        assertTrue(hra.zpracujPrikaz("stav").contains("Je ti docela fajn"));
+        plan.setOpilost(2);
+        assertTrue(hra.zpracujPrikaz("stav").contains("Teplo: 6/10"));
+
+        // ukoly
+        String ukoly = hra.zpracujPrikaz("ukoly");
+        assertTrue(ukoly.contains("bryle [SPLNENO]"));
+        assertTrue(ukoly.contains("klice [NESPLNENO]"));
+
+        // napoveda
+        String napoveda = hra.zpracujPrikaz("napoveda");
+        assertTrue(napoveda.contains("jdi"));
+        assertTrue(napoveda.contains("inventar"));
+        assertTrue(napoveda.contains("Typy veci:"));
+    }
+
+    @Test
+    public void testPrikazyUlozNactiAKonec() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        assertEquals("Zadna ulozena hra nebyla nalezena.", hra.zpracujPrikaz("nacti"));
+        assertEquals("Hra byla uspesne ulozena.", hra.zpracujPrikaz("uloz"));
+
+        plan.setTeplo(2);
+        assertTrue(hra.zpracujPrikaz("nacti").contains("Hra byla nactena."));
+        assertEquals(6, plan.getTeplo());
+
+        assertEquals("Hra ukoncena prikazem konec.", hra.zpracujPrikaz("konec"));
+        assertTrue(hra.konecHry());
+        assertEquals(StavKonce.UKONCENO_HRACEM, plan.getStavKonce());
     }
 }

@@ -267,4 +267,61 @@ public class HraTest {
         assertEquals("Ukoncil jsi rozhovor.", hra.zpracujPrikaz("0"));
     }
 
+
+
+@Test
+public void testPrikazPouzij() {
+    Hra hra = new Hra();
+    HerniPlan plan = hra.getHerniPlan();
+
+    assertEquals("Jaky predmet chces pouzit?", hra.zpracujPrikaz("pouzij"));
+    assertEquals("Tento predmet nemas u sebe.", hra.zpracujPrikaz("pouzij bryle"));
+
+    // Nasazeni bryli
+    hra.zpracujPrikaz("prohledni lavice");
+    hra.zpracujPrikaz("vezmi bryle");
+    assertTrue(hra.zpracujPrikaz("pouzij bryle").contains("Nasadil sis bryle"));
+    assertEquals("Bryle uz mas nasazene.", hra.zpracujPrikaz("pouzij bryle"));
+
+    // Klobasa nejde snist, patri psovi
+    plan.getKosicek().vloz(Vec.vytvorKlobasu());
+    assertTrue(hra.zpracujPrikaz("pouzij klobasa").contains("Brutuse"));
+
+    // Klice mimo domov nefunguji
+    plan.getKosicek().vloz(new Vec("klice", "Klice od domu.", TypVeci.KLIC, null, 0, 0, 0, false));
+    assertEquals("Tento predmet zde nemuzes pouzit.", hra.zpracujPrikaz("pouzij klice dvere"));
+}
+
+@Test
+public void testPrikazDej() {
+    Hra hra = new Hra();
+    HerniPlan plan = hra.getHerniPlan();
+
+    assertEquals("Pouziti: dej <predmet> <postava>", hra.zpracujPrikaz("dej"));
+    assertEquals("Tento predmet nemas u sebe.", hra.zpracujPrikaz("dej pullitr pepa"));
+
+    hra.zpracujPrikaz("vezmi pullitr");
+    assertEquals("Nikdo takovy tu neni.", hra.zpracujPrikaz("dej pullitr mirek"));
+
+    // Pepa nechce bryle
+    hra.zpracujPrikaz("prohledni lavice");
+    hra.zpracujPrikaz("vezmi bryle");
+    assertEquals("pepa tento predmet nechce.", hra.zpracujPrikaz("dej bryle pepa"));
+
+    // Predani 3 pullitru Pepovi odemkne dvere a prida slivovici
+    assertTrue(hra.zpracujPrikaz("dej pullitr pepa").contains("1/3"));
+    hra.zpracujPrikaz("vezmi pullitr");
+    assertTrue(hra.zpracujPrikaz("dej pullitr pepa").contains("2/3"));
+    hra.zpracujPrikaz("vezmi pullitr");
+    assertTrue(hra.zpracujPrikaz("dej pullitr pepa").contains("Odemkl hlavni dvere"));
+    assertTrue(plan.isDvereHospodyOdemcene());
+    assertTrue(plan.getKosicek().obsahuje("slivovice"));
+
+    // Predani klobasy psovi Brutusovi (pri opilosti < 3 ho uklidni)
+    plan.setAktualniProstor(plan.getProstor("dum_sefa"));
+    plan.setOpilost(2);
+    plan.getKosicek().vloz(Vec.vytvorKlobasu());
+    assertTrue(hra.zpracujPrikaz("dej klobasa brutus").contains("zavrtel ocasem"));
+    assertTrue(plan.isBrutusUklidnen());
+}
 }

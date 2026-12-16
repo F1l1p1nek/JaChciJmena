@@ -3,6 +3,7 @@ package logika;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Inventar hrace (Kosicek). Podle GDD nema pevny limit kapacity.
@@ -22,12 +23,10 @@ public class Kosicek {
     }
 
     public Vec vratVec(String nazevVeci) {
-        for (Vec vec : veci) {
-            if (vec.getNazev().equals(nazevVeci)) {
-                return vec;
-            }
-        }
-        return null;
+        return veci.stream()
+                .filter(vec -> vec.getNazev().equals(nazevVeci))
+                .findFirst()
+                .orElse(null);
     }
 
     public Vec odeber(String nazevVeci) {
@@ -40,13 +39,9 @@ public class Kosicek {
     }
 
     public int spocitej(String nazevVeci) {
-        int pocet = 0;
-        for (Vec vec : veci) {
-            if (vec.getNazev().equals(nazevVeci)) {
-                pocet++;
-            }
-        }
-        return pocet;
+        return (int) veci.stream()
+                .filter(vec -> vec.getNazev().equals(nazevVeci))
+                .count();
     }
 
     public void vymazVse() {
@@ -61,13 +56,8 @@ public class Kosicek {
         if (veci.isEmpty()) {
             return "Inventar je prazdny.";
         }
-        StringBuilder sb = new StringBuilder("Mas u sebe: ");
-        for (int i = 0; i < veci.size(); i++) {
-            if (i > 0) {
-                sb.append(", ");
-            }
-            sb.append(veci.get(i).getNazev());
-        }
-        return sb.toString();
+        return "Mas u sebe: " + veci.stream()
+                .map(Vec::getNazev)
+                .collect(Collectors.joining(", "));
     }
 }

@@ -81,19 +81,19 @@ public class SpravaUlozeni {
         if (cil != null) {
             plan.setAktualniProstor(cil);
         }
-     try {
-        plan.setTeplo(Integer.parseInt(props.getProperty("teplo", "6")));
-        plan.setOpilost(Integer.parseInt(props.getProperty("opilost", "3")));
-        plan.setPenizeVPenezence(Integer.parseInt(props.getProperty("penizeVPenezence", "200")));
-        plan.setDrobne(Integer.parseInt(props.getProperty("drobne", "0")));
-        plan.setPocetTahu(Integer.parseInt(props.getProperty("pocetTahu", "0")));
-        plan.setPocetVenkovnichTahu(Integer.parseInt(props.getProperty("pocetVenkovnichTahu", "0")));
-        plan.setCekaniNaAutobus(Integer.parseInt(props.getProperty("cekaniNaAutobus", "0")));
-        plan.setHledaniVTrni(Integer.parseInt(props.getProperty("hledaniVTrni", "0")));
-        plan.setOdevzdanePullitry(Integer.parseInt(props.getProperty("odevzdanePullitry", "0")));
-     } catch (NumberFormatException e) {
-         return "Soubor s ulozenou hrou je poskozeny.";
-     }
+        try {
+            plan.setTeplo(Integer.parseInt(props.getProperty("teplo", "6")));
+            plan.setOpilost(Integer.parseInt(props.getProperty("opilost", "3")));
+            plan.setPenizeVPenezence(Integer.parseInt(props.getProperty("penizeVPenezence", "200")));
+            plan.setDrobne(Integer.parseInt(props.getProperty("drobne", "0")));
+            plan.setPocetTahu(Integer.parseInt(props.getProperty("pocetTahu", "0")));
+            plan.setPocetVenkovnichTahu(Integer.parseInt(props.getProperty("pocetVenkovnichTahu", "0")));
+            plan.setCekaniNaAutobus(Integer.parseInt(props.getProperty("cekaniNaAutobus", "0")));
+            plan.setHledaniVTrni(Integer.parseInt(props.getProperty("hledaniVTrni", "0")));
+            plan.setOdevzdanePullitry(Integer.parseInt(props.getProperty("odevzdanePullitry", "0")));
+        } catch (NumberFormatException e) {
+            return "Soubor s ulozenou hrou je poskozeny.";
+        }
         plan.setMaBryleNasazene(Boolean.parseBoolean(props.getProperty("maBryleNasazene", "false")));
         plan.setDvereHospodyOdemcene(Boolean.parseBoolean(props.getProperty("dvereHospodyOdemcene", "false")));
         plan.setOdeselOknem(Boolean.parseBoolean(props.getProperty("odeselOknem", "false")));

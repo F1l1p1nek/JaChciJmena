@@ -229,6 +229,10 @@ public class Prikazy implements IPrikaz {
             return "Tento predmet nemas u sebe.";
         }
         plan.getAktualniProstor().vlozVec(vec);
+        if (nazevVeci.equals("bryle")) {
+            plan.setMaBryleNasazene(false);
+            return "Sundal sis bryle a polozil je. Svet se ti zase rozmazal.";
+        }
         return "Polozil jsi " + vec.getNazev() + ".";
     }
 

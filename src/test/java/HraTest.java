@@ -411,4 +411,42 @@ public class HraTest {
         assertTrue(hra.konecHry());
         assertEquals(StavKonce.UKONCENO_HRACEM, plan.getStavKonce());
     }
+
+    @Test
+    public void testPolozeniBryliSundaBryle() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        hra.zpracujPrikaz("prohledni lavice");
+        hra.zpracujPrikaz("vezmi bryle");
+        hra.zpracujPrikaz("pouzij bryle");
+        assertTrue(plan.isMaBryleNasazene());
+
+        hra.zpracujPrikaz("poloz bryle");
+        assertFalse(plan.isMaBryleNasazene());
+        assertFalse(plan.getKosicek().obsahuje("bryle"));
+    }
+
+    @Test
+    public void testDrobneSeNedajiObnovit() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        hra.zpracujPrikaz("prohledni zem");
+        hra.zpracujPrikaz("vezmi drobne");
+        hra.zpracujPrikaz("kup pivo");
+        hra.zpracujPrikaz("poloz drobne");
+        hra.zpracujPrikaz("vezmi drobne");
+        assertEquals(30, plan.getDrobne());
+    }
+
+    @Test
+    public void testPepaBerePullitryJenSBrylemi() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        hra.zpracujPrikaz("vezmi pullitr");
+        assertTrue(hra.zpracujPrikaz("dej pullitr pepa").contains("Bez bryli"));
+        assertEquals(0, plan.getOdevzdanePullitry());
+    }
 }

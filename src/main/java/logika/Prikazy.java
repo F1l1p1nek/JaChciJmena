@@ -221,12 +221,12 @@ public class Prikazy implements IPrikaz {
             return "Co mam polozit?";
         }
         String nazevVeci = parametry[0];
+        if (nazevVeci.equals("drobne") && plan.getKosicek().obsahuje("drobne")) {
+            return "Drobne si radsi nech u sebe, jeste se budou hodit.";
+        }
         Vec vec = plan.getKosicek().odeber(nazevVeci);
         if (vec == null) {
             return "Tento predmet nemas u sebe.";
-        }
-        if (nazevVeci.equals("drobne")) {
-            plan.setDrobne(0);
         }
         plan.getAktualniProstor().vlozVec(vec);
         return "Polozil jsi " + vec.getNazev() + ".";
@@ -243,10 +243,11 @@ public class Prikazy implements IPrikaz {
         if (parametry.length == 0) {
             return "Jaky predmet chces pouzit?";
         }
+
         String nazevVeci = parametry[0];
         String objekt = parametry.length > 1 ? parametry[1] : "";
-
         Vec vec = plan.getKosicek().vratVec(nazevVeci);
+
         if (vec == null) {
             return "Tento predmet nemas u sebe.";
         }
@@ -294,7 +295,12 @@ public class Prikazy implements IPrikaz {
         if (parametry.length < 2) {
             return "Pouziti: dej <predmet> <postava>";
         }
-        String nazevVeci = parametry[0].equals("klobasu") ? "klobasa" : parametry[0];
+        String nazevVeci = parametry[0];
+        if (nazevVeci.equals("klobasu")) {
+            nazevVeci = "klobasa";
+        } else if (nazevVeci.equals("slivovici")) {
+            nazevVeci = "slivovice";
+        }
         String jmenoPostavy = parametry[1];
 
         if (!plan.getKosicek().obsahuje(nazevVeci)) {
@@ -307,6 +313,9 @@ public class Prikazy implements IPrikaz {
         if (nazevVeci.equals("pullitr") && jmenoPostavy.equals("pepa")) {
             if (plan.isOdeselOknem()) {
                 return "Pepa: \"Vylezl jsi oknem, ted uz mi nic nenos.\"";
+            }
+            if (!plan.isMaBryleNasazene()) {
+                return "Pepa: \"Bez bryli s tebou o dverich mluvit nebudu, ani nevidis na cestu!\"";
             }
             plan.getKosicek().odeber("pullitr");
             plan.setOdevzdanePullitry(plan.getOdevzdanePullitry() + 1);

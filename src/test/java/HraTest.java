@@ -247,9 +247,9 @@ public class HraTest {
 
         assertEquals("Co mam polozit?", hra.zpracujPrikaz("poloz"));
         assertEquals("Tento predmet nemas u sebe.", hra.zpracujPrikaz("poloz klice"));
-        assertEquals("Polozil jsi drobne.", hra.zpracujPrikaz("poloz drobne"));
-        assertFalse(plan.getKosicek().obsahuje("drobne"));
-        assertEquals(0, plan.getDrobne());
+        assertEquals("Drobne si radsi nech u sebe, jeste se budou hodit.", hra.zpracujPrikaz("poloz drobne"));
+        assertTrue(plan.getKosicek().obsahuje("drobne"));
+        assertEquals(60, plan.getDrobne());
     }
 
     @Test
@@ -306,7 +306,7 @@ public class HraTest {
         hra.zpracujPrikaz("prohledni lavice");
         hra.zpracujPrikaz("vezmi bryle");
         assertEquals("pepa tento predmet nechce.", hra.zpracujPrikaz("dej bryle pepa"));
-
+        hra.zpracujPrikaz("pouzij bryle");
         // Predani 3 pullitru Pepovi odemkne dvere a prida slivovici
         assertTrue(hra.zpracujPrikaz("dej pullitr pepa").contains("1/3"));
         hra.zpracujPrikaz("vezmi pullitr");

@@ -1,0 +1,2326 @@
+=== src/main/java/Start.java ===
+import logika.Hra;
+import uiText.TextoveRozhrani;
+
+public class Start {
+    public static void main(String[] args) {
+        new TextoveRozhrani(new Hra()).hraj();
+    }
+}
+
+=== src/main/java/logika/DialogManager.java ===
+package logika;
+
+/**
+ * Ridi cislovane rozhovory s NPC postavami bez pouziti Scanneru v logice.
+ */
+public class DialogManager {
+
+    public static String zahajDialog(HerniPlan plan, String jmenoPostavy) {
+        Prostor prostor = plan.getAktualniProstor();
+        Postava postava = prostor.najdiPostavu(jmenoPostavy);
+        if (postava == null || jmenoPostavy.equals("sef")) {
+            return "Nikdo takovy tu neni.";
+        }
+
+        switch (jmenoPostavy) {
+            case "pepa":
+                if (!plan.isMaBryleNasazene()) {
+                    return "Pepa: \"Bez bryli s tebou o dverich mluvit nebudu, ani nevidis na cestu!\"";
+                }
+                if (plan.isOdeselOknem()) {
+                    return "Pepa: \"Vylezl jsi oknem jako zlodej, ted uz po mne nic nechtej.\"";
+                }
+                if (plan.isDvereHospodyOdemcene()) {
+                    return "Pepa: \"Dvere jsou odemcene a slivovici uz mas. Tak maz domu!\"";
+                }
+                plan.setUkolPullitryAktivni(true);
+                plan.setAktivniDialog("pepa");
+                return "Pepa se na tebe mrzute podiva: \"Nazdar Franto, konecne vidis? Jestli chces pustit ven, dones mi ty tri prazdne pullitry ze stolu, co tu po vas zustaly.\"\n"
+                        + "1 - Odevzdat sebrane pullitry\n"
+                        + "2 - Zeptat se, co za to dostanu\n"
+                        + "0 - Ukoncit rozhovor";
+
+            case "rada":
+                plan.setAktivniDialog("rada");
+                return "Rada sedi u baru a pokyvuje hlavou: \"Radim jen kamosum s pivem. Kup dve piva (jedno pro me, jedno pro tebe) a pripijeme si!\"\n"
+                        + "1 - Pripit si s Radou (vyzaduje 2x pivo)\n"
+                        + "2 - Pripomenout Radovu radu\n"
+                        + "0 - Ukoncit rozhovor";
+
+            case "mirek":
+                plan.setAktivniDialog("mirek");
+                return "Bezdomovec Mirek sedi primo v ceste a v ruce svira tvoji penezenku: \"Kam spechas, kamarade? Tudy jen tak neprojdes.\"\n"
+                        + "1 - Nabidnout Mirkovi slivovici na zahrati\n"
+                        + "2 - Popit s Mirkem (vyzaduje opilost alespon 2)\n"
+                        + "3 - Rict: \"Dej mi tu penezenku, je to moje!\"\n"
+                        + "0 - Ukoncit rozhovor";
+
+            case "ali":
+                plan.setAktivniDialog("ali");
+                return "Ali se usmeje spoza pultu: \"Salam alejkum! Mam cerstvy kebab za 60 Kc nebo klobasu za 20 Kc.\"\n"
+                        + "1 - Koupit kebab (60 Kc)\n"
+                        + "2 - Koupit klobasu (20 Kc)\n"
+                        + "0 - Ukoncit rozhovor";
+
+            case "brutus":
+                return "Pes Brutus na tebe ceni zuby a tise vrci. Mozna by ho uklidnila klobasa (prikaz 'dej klobasa brutus').";
+
+            case "venca":
+                if (plan.isVencaSplnen()) {
+                    return "Venca: \"Diky moc za ty klice, Franto! Bez radsi domu, nez zmrznes.\"";
+                }
+                plan.setAktivniDialog("venca");
+                return "Venca se plazi v trni: \"Franto! Pomoz mi, ztratil jsem v tomhle krovi klice od auta!\"\n"
+                        + "1 - Pomoct Vencovi hledat klice\n"
+                        + "2 - Odmitnout a jit dal\n"
+                        + "3 - Zeptat se na cestu domu\n"
+                        + "0 - Ukoncit rozhovor";
+
+            default:
+                return "Nikdo takovy tu neni.";
+        }
+    }
+
+    public static String zpracujVolbu(HerniPlan plan, String vstup) {
+        String dialog = plan.getAktivniDialog();
+        int volba;
+        try {
+            volba = Integer.parseInt(vstup.trim());
+        } catch (NumberFormatException e) {
+            return "Vyber cislo z nabidky.";
+        }
+
+        if (volba == 0) {
+            plan.setAktivniDialog(null);
+            return "Ukoncil jsi rozhovor.";
+        }
+
+        switch (dialog) {
+            case "pepa":
+                if (volba == 1) {
+                    plan.setAktivniDialog(null);
+                    int pocet = plan.getKosicek().spocitej("pullitr");
+                    if (pocet == 0) {
+                        return "Nemas u sebe zadny pullitr. Posbirej je ze stolu (prikaz 'vezmi pullitr').";
+                    }
+                    for (int i = 0; i < pocet; i++) {
+                        plan.getKosicek().odeber("pullitr");
+                        plan.setOdevzdanePullitry(plan.getOdevzdanePullitry() + 1);
+                    }
+                    if (plan.getOdevzdanePullitry() >= 3) {
+                        plan.setDvereHospodyOdemcene(true);
+                        plan.getKosicek().vloz(Vec.vytvorSlivovici());
+                        return "Odevzdal jsi vsechny 3 pullitry! Pepa odemkl hlavni dvere a dal ti slivovici na cestu.";
+                    }
+                    return "Odevzdal jsi " + pocet + " pullitr(y). Zbyva donest jeste " + (3 - plan.getOdevzdanePullitry()) + ".";
+                } else if (volba == 2) {
+                    plan.setAktivniDialog(null);
+                    return "Pepa: \"Odemknu ti hlavni dvere a pridam panaka slivovice na cestu.\"";
+                }
+                return "Vyber cislo z nabidky.";
+
+            case "rada":
+                if (volba == 1) {
+                    plan.setAktivniDialog(null);
+                    if (plan.getKosicek().spocitej("pivo") < 2) {
+                        return "Rada: \"Radim jen kamosum s pivem. Kup dve piva u baru (potrebujes drobne ze zeme).\"";
+                    }
+                    if (plan.getOpilost() + 1 >= 5) {
+                        return "Rada: \"Tohle uz bys neprezil, kamarade. Mas dost.\"";
+                    }
+                    plan.getKosicek().odeber("pivo");
+                    plan.getKosicek().odeber("pivo");
+                    plan.zmenOpilost(1);
+                    plan.zmenTeplo(1);
+                    plan.setRadaPoradil(true);
+                    return "Pripili jste si s Radou! (+1 opilost, +1 teplo)\n"
+                            + "Rada: \"Klice ti v parku spadly do kose, ale musis se v nem hrabat dost nality. "
+                            + "Mirek ti vrati penezenku jen kdyz budes v pohode (strizlivejsi). A houstim se da projit, jen kdyz se nebojis.\"";
+                } else if (volba == 2) {
+                    plan.setAktivniDialog(null);
+                    if (!plan.isRadaPoradil()) {
+                        return "Rada: \"Nejdriv kup dve piva a pripijeme si!\"";
+                    }
+                    return "Rada: \"Klice jsou v parku v kosi (musis byt opily), penezenku ma Mirek (musis byt strizlivejsi).\"";
+                }
+                return "Vyber cislo z nabidky.";
+
+            case "mirek":
+                if (volba == 1) {
+                    plan.setAktivniDialog(null);
+                    if (!plan.getKosicek().obsahuje("slivovice")) {
+                        return "Nemas u sebe zadnou slivovici.";
+                    }
+                    plan.getKosicek().odeber("slivovice");
+                    plan.setMirekVyresen(true);
+                    if (plan.getOpilost() <= 2 && !plan.isPenezenkaVracena()) {
+                        plan.setPenezenkaVracena(true);
+                        plan.getKosicek().vloz(Vec.vytvorPenezenku());
+                        return "Mirek si lokl slivovice, uvolnil ti cestu a protoze vypadas rozumne, vratil ti i tvoji penezenku (200 Kc)!";
+                    }
+                    return "Mirek si s chuti lokl slivovice a uvolnil ti cesty z parku. Penezenku ti ale nevrati, dokud trochu nevystrizlivis.";
+                } else if (volba == 2) {
+                    plan.setAktivniDialog(null);
+                    if (plan.getOpilost() < 2) {
+                        return "Mirek: \"Jsi moc strizlivy, s tebou pit nebudu.\"";
+                    }
+                    plan.zmenOpilost(2);
+                    plan.zmenTeplo(2);
+                    plan.setMirekVyresen(true);
+                    if (plan.getStavKonce() == StavKonce.OMDLENI) {
+                        return "Dal jsi si s Mirkem poradne do nosu (+2 opilost, +2 teplo)... az jsi omdlel!";
+                    }
+                    return "Popili jste s Mirkem (+2 opilost, +2 teplo). Mirek te bere jako partaka a uvolnil ti cesty z parku!";
+                } else if (volba == 3) {
+                    plan.setAktivniDialog(null);
+                    if (plan.isPenezenkaVracena()) {
+                        return "Penezenku uz mas u sebe.";
+                    }
+                    if (plan.getOpilost() <= 2) {
+                        plan.setPenezenkaVracena(true);
+                        plan.setMirekVyresen(true);
+                        plan.getKosicek().vloz(Vec.vytvorPenezenku());
+                        return "Mirek: \"No jo, uz vypadas rozumne. Tady ji mas.\" Ziskal jsi penezenku (200 Kc) a cesta je volna!";
+                    }
+                    return "Mirek: \"Prochlastas ji! Vrat se, az trochu vystrizlivis (opilost nejvys 2).\"";
+                }
+                return "Vyber cislo z nabidky.";
+
+            case "ali":
+                plan.setAktivniDialog(null);
+                if (volba == 1) {
+                    return Prikazy.kup(plan, "kebab");
+                } else if (volba == 2) {
+                    return Prikazy.kup(plan, "klobasa");
+                }
+                return "Vyber cislo z nabidky.";
+
+            case "venca":
+                plan.setAktivniDialog(null);
+                if (volba == 1) {
+                    plan.setUkolVencaAktivni(true);
+                    return "Venca: \"Super! Nasad si bryle a prohledej trni ('prohledni trni') dvakrat za sebou, urcite je najdes.\"";
+                } else if (volba == 2) {
+                    return "Venca: \"Nevadi, zkusim to sam. Cesta domu vede rovne dal za houstim.\"";
+                } else if (volba == 3) {
+                    return "Venca: \"Staci jit rovne ('jdi domov'), ale bacha na zimu, v trni je ledovo.\"";
+                }
+                return "Vyber cislo z nabidky.";
+
+            default:
+                plan.setAktivniDialog(null);
+                return "Vyber cislo z nabidky.";
+        }
+    }
+}
+
+
+=== src/main/java/logika/HerniPlan.java ===
+package logika;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Random;
+
+/**
+ * Herni plan - drzi mapu sveta, inventar a veskery menici se stav hry.
+ */
+public class HerniPlan {
+
+    private final Map<String, Prostor> prostory = new LinkedHashMap<>();
+    private final Kosicek kosicek = new Kosicek();
+    private final Random random = new Random();
+
+    private Prostor aktualniProstor;
+    private int teplo = 6;
+    private int opilost = 3;
+    private int penizeVPenezence = 200;
+    private int drobne = 0;
+    private int hodnotaDrobnych = 60;
+
+    private int pocetTahu = 0;
+    private int pocetVenkovnichTahu = 0;
+    private int cekaniNaAutobus = 0;
+    private int hledaniVTrni = 0;
+    private int odevzdanePullitry = 0;
+
+    private boolean maBryleNasazene = false;
+    private boolean dvereHospodyOdemcene = false;
+    private boolean odeselOknem = false;
+    private boolean radaPoradil = false;
+    private boolean mirekVyresen = false;
+    private boolean penezenkaVracena = false;
+    private boolean brutusUklidnen = false;
+    private boolean vencaSplnen = false;
+    private boolean ukolPullitryAktivni = false;
+    private boolean ukolVencaAktivni = false;
+    private boolean dvereDomuOdemcene = false;
+
+    private String aktivniDialog = null;
+    private String cekajiciPrikaz = null;
+    private StavKonce stavKonce = StavKonce.HRA_BEZI;
+
+    public HerniPlan() {
+        NacitacDat.nactiSvet(this);
+    }
+
+    public void inicializujProstory(Map<String, Prostor> nacteneProstory, String startId) {
+        prostory.clear();
+        prostory.putAll(nacteneProstory);
+        aktualniProstor = prostory.get(startId);
+    }
+
+    /**
+     * Zpracuje uplynuti jednoho tahu (pohyb, cekani, hledani v trni).
+     * Resi ubytek tepla (s ohledem na bundu) a postupne strizliveni kazde 3 tahy.
+     */
+    public String zpracujTah(boolean venkovniAkce, int zakladniZtrataTepla) {
+        StringBuilder zprava = new StringBuilder();
+        pocetTahu++;
+
+        if (venkovniAkce && zakladniZtrataTepla > 0) {
+            pocetVenkovnichTahu++;
+            if (maBundu()) {
+                if (pocetVenkovnichTahu % 2 == 0) {
+                    zmenTeplo(-zakladniZtrataTepla);
+                }
+            } else {
+                zmenTeplo(-zakladniZtrataTepla);
+            }
+        }
+
+        if (pocetTahu % 3 == 0 && opilost > 0) {
+            zmenOpilost(-1);
+            zprava.append("Trochu jsi vystrizlivel. ");
+        }
+
+        vyhodnotKonecPodleStavu();
+        return zprava.toString().trim();
+    }
+
+    public void vyhodnotKonecPodleStavu() {
+        if (stavKonce != StavKonce.HRA_BEZI) {
+            return;
+        }
+        if (teplo <= 0) {
+            stavKonce = StavKonce.PODCHLAZENI;
+        } else if (opilost >= 5) {
+            stavKonce = StavKonce.OMDLENI;
+        }
+    }
+
+    public void zmenTeplo(int delta) {
+        teplo = Math.max(0, Math.min(10, teplo + delta));
+        vyhodnotKonecPodleStavu();
+    }
+
+    public void zmenOpilost(int delta) {
+        opilost = Math.max(0, Math.min(5, opilost + delta));
+        vyhodnotKonecPodleStavu();
+    }
+
+    public boolean maBundu() {
+        return kosicek.obsahuje("bunda");
+    }
+
+    public boolean maPenezenku() {
+        return kosicek.obsahuje("penezenka");
+    }
+
+    public boolean zaplatZPenazenky(int castka) {
+        if (!maPenezenku() || penizeVPenezence < castka) {
+            return false;
+        }
+        penizeVPenezence -= castka;
+        return true;
+    }
+
+    public boolean zaplatZDrobnych(int castka) {
+        if (drobne < castka) {
+            return false;
+        }
+        drobne -= castka;
+        if (drobne == 0) {
+            kosicek.odeber("drobne");
+        }
+        return true;
+    }
+
+    public void resetujSvetZeSouboru() {
+        kosicek.vymazVse();
+        drobne = 0;
+        pocetTahu = 0;
+        pocetVenkovnichTahu = 0;
+        cekaniNaAutobus = 0;
+        hledaniVTrni = 0;
+        odevzdanePullitry = 0;
+        maBryleNasazene = false;
+        dvereHospodyOdemcene = false;
+        odeselOknem = false;
+        radaPoradil = false;
+        mirekVyresen = false;
+        penezenkaVracena = false;
+        brutusUklidnen = false;
+        vencaSplnen = false;
+        ukolPullitryAktivni = false;
+        ukolVencaAktivni = false;
+        dvereDomuOdemcene = false;
+        aktivniDialog = null;
+        cekajiciPrikaz = null;
+        stavKonce = StavKonce.HRA_BEZI;
+        NacitacDat.nactiSvet(this);
+    }
+
+    public Prostor getAktualniProstor() { return aktualniProstor; }
+    public void setAktualniProstor(Prostor prostor) { this.aktualniProstor = prostor; }
+    public Prostor getProstor(String nazev) { return prostory.get(nazev); }
+    public Map<String, Prostor> getVsechnyProstory() { return Collections.unmodifiableMap(prostory); }
+    public Kosicek getKosicek() { return kosicek; }
+    public Random getRandom() { return random; }
+
+    public int getTeplo() { return teplo; }
+    public void setTeplo(int teplo) { this.teplo = Math.max(0, Math.min(10, teplo)); }
+    public int getOpilost() { return opilost; }
+    public void setOpilost(int opilost) { this.opilost = Math.max(0, Math.min(5, opilost)); }
+    public int getPenizeVPenezence() { return penizeVPenezence; }
+    public void setPenizeVPenezence(int penizeVPenezence) { this.penizeVPenezence = Math.max(0, penizeVPenezence); }
+    public int getDrobne() { return drobne; }
+    public void setDrobne(int drobne) { this.drobne = Math.max(0, drobne); }
+    public int getHodnotaDrobnych() { return hodnotaDrobnych; }
+    public void setHodnotaDrobnych(int hodnotaDrobnych) { this.hodnotaDrobnych = hodnotaDrobnych; }
+
+    public int getPocetTahu() { return pocetTahu; }
+    public void setPocetTahu(int pocetTahu) { this.pocetTahu = pocetTahu; }
+    public int getPocetVenkovnichTahu() { return pocetVenkovnichTahu; }
+    public void setPocetVenkovnichTahu(int pocetVenkovnichTahu) { this.pocetVenkovnichTahu = pocetVenkovnichTahu; }
+    public int getCekaniNaAutobus() { return cekaniNaAutobus; }
+    public void setCekaniNaAutobus(int cekaniNaAutobus) { this.cekaniNaAutobus = cekaniNaAutobus; }
+    public int getHledaniVTrni() { return hledaniVTrni; }
+    public void setHledaniVTrni(int hledaniVTrni) { this.hledaniVTrni = hledaniVTrni; }
+    public int getOdevzdanePullitry() { return odevzdanePullitry; }
+    public void setOdevzdanePullitry(int odevzdanePullitry) { this.odevzdanePullitry = odevzdanePullitry; }
+
+    public boolean isMaBryleNasazene() { return maBryleNasazene; }
+    public void setMaBryleNasazene(boolean maBryleNasazene) { this.maBryleNasazene = maBryleNasazene; }
+    public boolean isDvereHospodyOdemcene() { return dvereHospodyOdemcene; }
+    public void setDvereHospodyOdemcene(boolean dvereHospodyOdemcene) { this.dvereHospodyOdemcene = dvereHospodyOdemcene; }
+    public boolean isOdeselOknem() { return odeselOknem; }
+    public void setOdeselOknem(boolean odeselOknem) { this.odeselOknem = odeselOknem; }
+    public boolean isRadaPoradil() { return radaPoradil; }
+    public void setRadaPoradil(boolean radaPoradil) { this.radaPoradil = radaPoradil; }
+    public boolean isMirekVyresen() { return mirekVyresen; }
+    public void setMirekVyresen(boolean mirekVyresen) { this.mirekVyresen = mirekVyresen; }
+    public boolean isPenezenkaVracena() { return penezenkaVracena; }
+    public void setPenezenkaVracena(boolean penezenkaVracena) { this.penezenkaVracena = penezenkaVracena; }
+    public boolean isBrutusUklidnen() { return brutusUklidnen; }
+    public void setBrutusUklidnen(boolean brutusUklidnen) { this.brutusUklidnen = brutusUklidnen; }
+    public boolean isVencaSplnen() { return vencaSplnen; }
+    public void setVencaSplnen(boolean vencaSplnen) { this.vencaSplnen = vencaSplnen; }
+    public boolean isUkolPullitryAktivni() { return ukolPullitryAktivni; }
+    public void setUkolPullitryAktivni(boolean ukolPullitryAktivni) { this.ukolPullitryAktivni = ukolPullitryAktivni; }
+    public boolean isUkolVencaAktivni() { return ukolVencaAktivni; }
+    public void setUkolVencaAktivni(boolean ukolVencaAktivni) { this.ukolVencaAktivni = ukolVencaAktivni; }
+    public boolean isDvereDomuOdemcene() { return dvereDomuOdemcene; }
+    public void setDvereDomuOdemcene(boolean dvereDomuOdemcene) { this.dvereDomuOdemcene = dvereDomuOdemcene; }
+
+    public String getAktivniDialog() { return aktivniDialog; }
+    public void setAktivniDialog(String aktivniDialog) { this.aktivniDialog = aktivniDialog; }
+    public StavKonce getStavKonce() { return stavKonce; }
+    public void setStavKonce(StavKonce stavKonce) { this.stavKonce = stavKonce; }
+
+    public String getCekajiciPrikaz() { return cekajiciPrikaz; }
+    public void setCekajiciPrikaz(String cekajiciPrikaz) { this.cekajiciPrikaz = cekajiciPrikaz; }
+}
+
+=== src/main/java/logika/Hra.java ===
+package logika;
+
+import java.text.Normalizer;
+
+/**
+ * Hlavni trida logiky hry Posledni pullitr.
+ */
+public class Hra implements IHra {
+
+    private final HerniPlan herniPlan;
+    private final SeznamPrikazu platnePrikazy;
+
+    public Hra() {
+        herniPlan = new HerniPlan();
+        platnePrikazy = new SeznamPrikazu();
+        Prikazy.zaregistrujVse(platnePrikazy, herniPlan);
+    }
+
+
+    @Override
+    public String vratUvitani() {
+        return "POSLEDNI PULLITR\n"
+                + "Sedis v zaplivane hospode U Zlateho kohouta. Hostinsky Pepa prave zamyka hlavni dvere.\n"
+                + "Venku je mraziva noc. Musis se dostat domu a odemknout dvere (potrebujes bryle, klice a penezenku).\n"
+                + "Napis 'napoveda', pokud nevis, co delat.\n\n"
+                + herniPlan.getAktualniProstor().dlouhyPopis(herniPlan.isMaBryleNasazene());
+    }
+
+    @Override
+    public String vratEpilog() {
+        switch (herniPlan.getStavKonce()) {
+            case DOBRY_KONEC:
+                return "DOBRY KONEC: Odemkl jsi dvere a vesel domu s klici, brylemi i penezenkou. Vyhral jsi!";
+            case NEUPLNY_KONEC:
+                return "NEUPLNY KONEC: Dostal jsi se domu, ale bez penezenky. Rano bude bida...";
+            case PODCHLAZENI:
+                return "SPATNY KONEC (PODCHLAZENI): Teplo kleslo na 0. V mrazive noci jsi umrzl!";
+            case OMDLENI:
+                return "SPATNY KONEC (OMDLENI): Opilost dosahla 5. Uprostred noci jsi usnul a omdlel!";
+            case SPATNY_AUTOBUS:
+                return "SPATNY KONEC (NA KONECNOU): Bez bryli jsi nastoupil do spatneho autobusu a skoncil na konecne!";
+            default:
+                return "Diky, ze sis zahral Posledni pullitr.";
+        }
+    }
+
+    @Override
+    public boolean konecHry() {
+        return herniPlan.getStavKonce() != StavKonce.HRA_BEZI;
+    }
+
+    @Override
+    public String zpracujPrikaz(String radek) {
+        if (radek == null) {
+            return "";
+        }
+        String upraveny = normalizujVstup(radek);
+        if (upraveny.isEmpty()) {
+            return "Tomuto prikazu nerozumim. Zadej napoveda pro seznam prikazu.";
+        }
+
+        // Pokud probiha cislovany rozhovor s NPC (GDD 9.2)
+        if (herniPlan.getAktivniDialog() != null) {
+            return DialogManager.zpracujVolbu(herniPlan, upraveny);
+        }
+
+        // TOTO JE TEN NOVY BLOK PRO DOPLNENI PARAMETRU (napr. "jdi" -> "park")
+        if (herniPlan.getCekajiciPrikaz() != null) {
+            String ulozenyPrikaz = herniPlan.getCekajiciPrikaz();
+            herniPlan.setCekajiciPrikaz(null);
+            String prvniSlovo = upraveny.split("\\s+")[0];
+            if (!platnePrikazy.jePlatnyPrikaz(prvniSlovo)) {
+                upraveny = ulozenyPrikaz + " " + upraveny;
+            }
+        }
+
+        String[] slova = upraveny.split("\\s+");
+        String nazevPrikazu = slova[0];
+        String[] parametry = new String[slova.length - 1];
+        System.arraycopy(slova, 1, parametry, 0, parametry.length);
+
+        if (!platnePrikazy.jePlatnyPrikaz(nazevPrikazu)) {
+            return "Tomuto prikazu nerozumim. Zadej napoveda pro seznam prikazu.";
+        }
+        IPrikaz prikaz = platnePrikazy.vratPrikaz(nazevPrikazu);
+        return prikaz.provedPrikaz(parametry);
+    }
+
+    /** Prevede vstup na mala pismena bez diakritiky (TODO ze vzoroveho projektu). */
+    private String normalizujVstup(String text) {
+        String bezMezer = text.trim().toLowerCase();
+        return Normalizer.normalize(bezMezer, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+    }
+
+    @Override
+    public HerniPlan getHerniPlan() {
+        return herniPlan;
+    }
+}
+=== src/main/java/logika/IHra.java ===
+package logika;
+
+public interface IHra {
+    String vratUvitani();
+    String vratEpilog();
+    boolean konecHry();
+    String zpracujPrikaz(String radek);
+    HerniPlan getHerniPlan();
+}
+
+=== src/main/java/logika/IPrikaz.java ===
+package logika;
+
+public interface IPrikaz {
+    String provedPrikaz(String... parametry);
+    String getNazev();
+}
+
+=== src/main/java/logika/Kosicek.java ===
+package logika;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Inventar hrace (Kosicek). Podle GDD nema pevny limit kapacity.
+ */
+public class Kosicek {
+
+    private final List<Vec> veci = new ArrayList<>();
+
+    public void vloz(Vec vec) {
+        if (vec != null) {
+            veci.add(vec);
+        }
+    }
+
+    public boolean obsahuje(String nazevVeci) {
+        return vratVec(nazevVeci) != null;
+    }
+
+    public Vec vratVec(String nazevVeci) {
+        for (Vec vec : veci) {
+            if (vec.getNazev().equals(nazevVeci)) {
+                return vec;
+            }
+        }
+        return null;
+    }
+
+    public Vec odeber(String nazevVeci) {
+        for (int i = 0; i < veci.size(); i++) {
+            if (veci.get(i).getNazev().equals(nazevVeci)) {
+                return veci.remove(i);
+            }
+        }
+        return null;
+    }
+
+    public int spocitej(String nazevVeci) {
+        int pocet = 0;
+        for (Vec vec : veci) {
+            if (vec.getNazev().equals(nazevVeci)) {
+                pocet++;
+            }
+        }
+        return pocet;
+    }
+
+    public void vymazVse() {
+        veci.clear();
+    }
+
+    public List<Vec> getVeci() {
+        return Collections.unmodifiableList(veci);
+    }
+
+    public String vratObsahText() {
+        if (veci.isEmpty()) {
+            return "Inventar je prazdny.";
+        }
+        StringBuilder sb = new StringBuilder("Mas u sebe: ");
+        for (int i = 0; i < veci.size(); i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            sb.append(veci.get(i).getNazev());
+        }
+        return sb.toString();
+    }
+}
+
+=== src/main/java/logika/NacitacDat.java ===
+package logika;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Properties;
+
+/**
+ * Nacte staticka data sveta (lokality, predmety, NPC, pocatecni hodnoty)
+ * ze souboru src/main/resources/svet.properties.
+ */
+public class NacitacDat {
+
+    private static final String CESTA_K_DATUM = "/svet.properties";
+
+    public static void nactiSvet(HerniPlan plan) {
+        Properties props = new Properties();
+        try (InputStream is = NacitacDat.class.getResourceAsStream(CESTA_K_DATUM)) {
+            if (is == null) {
+                throw new IllegalStateException("Chybi datovy soubor " + CESTA_K_DATUM);
+            }
+            props.load(new InputStreamReader(is, StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new IllegalStateException("Chyba pri nacitani hernich dat: " + e.getMessage(), e);
+        }
+
+        plan.setTeplo(Integer.parseInt(props.getProperty("franta.teplo", "6")));
+        plan.setOpilost(Integer.parseInt(props.getProperty("franta.opilost", "3")));
+        plan.setPenizeVPenezence(Integer.parseInt(props.getProperty("penezenka.penize", "200")));
+        plan.setHodnotaDrobnych(Integer.parseInt(props.getProperty("drobne.hodnota", "60")));
+
+        // 1. Vytvoreni lokalit
+        Map<String, Prostor> mapaProstoru = new LinkedHashMap<>();
+        String[] idProstoru = props.getProperty("prostory", "").split(",");
+        for (String id : idProstoru) {
+            id = id.trim();
+            if (id.isEmpty()) {
+                continue;
+            }
+            String popis = props.getProperty("prostor." + id + ".popis", "");
+            String rozmazany = props.getProperty("prostor." + id + ".rozmazany", popis);
+            boolean venkovni = Boolean.parseBoolean(props.getProperty("prostor." + id + ".venkovni", "false"));
+            mapaProstoru.put(id, new Prostor(id, popis, rozmazany, venkovni));
+        }
+
+        // 2. Propojeni vychodu
+        for (String id : mapaProstoru.keySet()) {
+            Prostor prostor = mapaProstoru.get(id);
+            String vychodyStr = props.getProperty("prostor." + id + ".vychody", "");
+            for (String sousedId : vychodyStr.split(",")) {
+                sousedId = sousedId.trim();
+                Prostor soused = mapaProstoru.get(sousedId);
+                if (soused != null) {
+                    prostor.setVychod(soused);
+                }
+            }
+        }
+
+        // 3. Rozmisteni predmetu
+        String[] idVeci = props.getProperty("veci", "").split(",");
+        for (String id : idVeci) {
+            id = id.trim();
+            if (id.isEmpty()) {
+                continue;
+            }
+            String nazev = props.getProperty("vec." + id + ".nazev", id);
+            String popis = props.getProperty("vec." + id + ".popis", "");
+            String prostorId = props.getProperty("vec." + id + ".prostor", "");
+            TypVeci typ = TypVeci.valueOf(props.getProperty("vec." + id + ".typ", "UKOLOVA"));
+            String skryta = props.getProperty("vec." + id + ".skryta", "");
+            int teplo = Integer.parseInt(props.getProperty("vec." + id + ".teplo", "0"));
+            int opilost = Integer.parseInt(props.getProperty("vec." + id + ".opilost", "0"));
+            int cena = Integer.parseInt(props.getProperty("vec." + id + ".cena", "0"));
+            boolean spotrebovatelna = Boolean.parseBoolean(
+                    props.getProperty("vec." + id + ".spotrebovatelna", "false"));
+
+            Prostor p = mapaProstoru.get(prostorId);
+            if (p != null) {
+                p.vlozVec(new Vec(nazev, popis, typ, skryta, teplo, opilost, cena, spotrebovatelna));
+            }
+        }
+
+        // 4. Rozmisteni NPC
+        String[] idPostav = props.getProperty("postavy", "").split(",");
+        for (String id : idPostav) {
+            id = id.trim();
+            if (id.isEmpty()) {
+                continue;
+            }
+            String popis = props.getProperty("postava." + id + ".popis", "");
+            String prostorId = props.getProperty("postava." + id + ".prostor", "");
+            Prostor p = mapaProstoru.get(prostorId);
+            if (p != null) {
+                p.vlozPostavu(new Postava(id, popis));
+            }
+        }
+
+        plan.inicializujProstory(mapaProstoru, props.getProperty("franta.start", "hospoda"));
+    }
+}
+
+=== src/main/java/logika/Postava.java ===
+package logika;
+
+public class Postava {
+
+    private final String jmeno;
+    private final String popis;
+
+    public Postava(String jmeno, String popis) {
+        this.jmeno = jmeno;
+        this.popis = popis;
+    }
+
+    public String getJmeno() {
+        return jmeno;
+    }
+
+    public String getPopis() {
+        return popis;
+    }
+}
+
+=== src/main/java/logika/Prikazy.java ===
+package logika;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+
+/**
+ * Sdruzena trida pro vsech 16 hernich prikazu implementujici rozhrani IPrikaz.
+ */
+public class Prikazy implements IPrikaz {
+
+    private final String nazev;
+    private final Function<String[], String> akce;
+
+    private Prikazy(String nazev, Function<String[], String> akce) {
+        this.nazev = nazev;
+        this.akce = akce;
+    }
+
+    @Override
+    public String provedPrikaz(String... parametry) {
+        return akce.apply(parametry);
+    }
+
+    @Override
+    public String getNazev() {
+        return nazev;
+    }
+
+    /** Zaregistruje vsech 16 prikazu do SeznamPrikazu. */
+    public static void zaregistrujVse(SeznamPrikazu seznam, HerniPlan plan) {
+        seznam.vlozPrikaz(new Prikazy("jdi", p -> jdi(plan, p)));
+        seznam.vlozPrikaz(new Prikazy("prohledni", p -> prohledni(plan, p)));
+        seznam.vlozPrikaz(new Prikazy("vezmi", p -> vezmi(plan, p)));
+        seznam.vlozPrikaz(new Prikazy("poloz", p -> poloz(plan, p)));
+        seznam.vlozPrikaz(new Prikazy("mluv", p -> mluv(plan, p)));
+        seznam.vlozPrikaz(new Prikazy("pouzij", p -> pouzij(plan, p)));
+        seznam.vlozPrikaz(new Prikazy("dej", p -> dej(plan, p)));
+        seznam.vlozPrikaz(new Prikazy("kup", p -> kup(plan, p)));
+        seznam.vlozPrikaz(new Prikazy("cekej", p -> cekej(plan)));
+        seznam.vlozPrikaz(new Prikazy("inventar", p -> inventar(plan)));
+        seznam.vlozPrikaz(new Prikazy("stav", p -> stav(plan)));
+        seznam.vlozPrikaz(new Prikazy("ukoly", p -> ukoly(plan)));
+        seznam.vlozPrikaz(new Prikazy("napoveda", p -> napoveda(seznam)));
+        seznam.vlozPrikaz(new Prikazy("uloz", p -> SpravaUlozeni.ulozHru(plan)));
+        seznam.vlozPrikaz(new Prikazy("nacti", p -> SpravaUlozeni.nactiHru(plan)));
+        seznam.vlozPrikaz(new Prikazy("konec", p -> {
+            plan.setStavKonce(StavKonce.UKONCENO_HRACEM);
+            return "Hra ukoncena prikazem konec.";
+        }));
+    }
+
+    private static String jdi(HerniPlan plan, String... parametry) {
+        if (parametry.length == 0) {
+            plan.setCekajiciPrikaz("jdi");
+            return "Kam mam jit?";
+        }
+        String cilNazev = parametry[0];
+        Prostor aktualni = plan.getAktualniProstor();
+
+        if (aktualni.getNazev().equals("hospoda") && cilNazev.equals("okno")) {
+            if (plan.getOpilost() < 3) {
+                return "Jsi moc strizlivy na to, abys lezl oknem (potrebujes opilost alespon 3).";
+            }
+            Prostor park = plan.getProstor("park");
+            plan.setOdeselOknem(true);
+            plan.setAktualniProstor(park);
+            String tahInfo = plan.zpracujTah(true, 1);
+            return "Vylezl jsi oknem ven do mrazive noci!\n"
+                    + (tahInfo.isEmpty() ? "" : tahInfo + "\n")
+                    + park.dlouhyPopis(plan.isMaBryleNasazene());
+        }
+
+        Prostor soused = aktualni.vratSousedniProstor(cilNazev);
+        if (soused == null) {
+            return "Timto smerem cesta nevede.";
+        }
+
+        if (plan.getOpilost() >= 4 && aktualni.getVychody().size() > 1 && plan.getRandom().nextInt(100) < 30) {
+            List<Prostor> moznosti = new ArrayList<>(aktualni.getVychody());
+            soused = moznosti.get(plan.getRandom().nextInt(moznosti.size()));
+            cilNazev = soused.getNazev();
+        }
+
+        if (aktualni.getNazev().equals("hospoda") && cilNazev.equals("park") && !plan.isDvereHospodyOdemcene()) {
+            return "Tudy zatim nemuzes projit. Hlavni dvere jsou zamcene (zkus okno, pokud mas opilost alespon 3).";
+        }
+        if (aktualni.getNazev().equals("park") && cilNazev.equals("hospoda") && !plan.isDvereHospodyOdemcene()) {
+            return "Tudy zatim nemuzes projit. Dvere hospody jsou zamcene a oknem zpatky nevylezes.";
+        }
+        if (aktualni.getNazev().equals("park") && !cilNazev.equals("hospoda") && !plan.isMirekVyresen()) {
+            return "Tudy zatim nemuzes projit. Bezdomovec Mirek sedi primo v ceste (promluv si s nim).";
+        }
+        if (cilNazev.equals("zkratka") && plan.getOpilost() < 3) {
+            return "Tudy zatim nemuzes projit. Strizlivy by ses takovym trnim nikdy neprodiral (vyzaduje opilost alespon 3).";
+        }
+
+        if (aktualni.getNazev().equals("zastavka") && cilNazev.equals("domov")) {
+            if (plan.getCekaniNaAutobus() < 3) {
+                return "Autobus c. 14 tu jeste neni. Pockej na nej prikazem 'cekej'.";
+            }
+            if (!plan.isMaBryleNasazene()) {
+                plan.setStavKonce(StavKonce.SPATNY_AUTOBUS);
+                return "Bez bryli jsi neprecetl cislo linky a nastoupil do spatneho autobusu...";
+            }
+            if (!plan.zaplatZPenazenky(30)) {
+                return "Nemas na jizdenku (potrebujes penezenku a 30 Kc).";
+            }
+            plan.setCekaniNaAutobus(0);
+            plan.setAktualniProstor(soused);
+            return "Nastoupil jsi do spravneho autobusu c. 14 (zaplaceno 30 Kc) a dojel az pred dum!\n"
+                    + soused.dlouhyPopis(plan.isMaBryleNasazene());
+        }
+
+        String udalostSef = "";
+        if (aktualni.getNazev().equals("dum_sefa") && cilNazev.equals("domov") && !plan.isBrutusUklidnen()) {
+            if (plan.getOpilost() >= 3) {
+                plan.zmenTeplo(-2);
+                plan.zmenOpilost(-1);
+                udalostSef = "Pes Brutus zacal hlasite stekat! Vybehl rozespaly sef a dal ti poradne kazani (-2 teplo, -1 opilost leknutim).\n";
+            } else {
+                plan.zmenTeplo(-1);
+                udalostSef = "Pes Brutus zastekal a vzbudil sefa. Ten jen zavrcel: \"Zitra v osm v praci.\" (-1 teplo).\n";
+            }
+            if (plan.getStavKonce() == StavKonce.PODCHLAZENI) {
+                return udalostSef;
+            }
+        }
+
+        plan.setCekaniNaAutobus(0);
+        plan.setAktualniProstor(soused);
+        int ztrataTepla = cilNazev.equals("zkratka") ? 2 : (soused.isVenkovni() ? 1 : 0);
+        String tahInfo = plan.zpracujTah(soused.isVenkovni(), ztrataTepla);
+
+        return udalostSef
+                + (tahInfo.isEmpty() ? "" : tahInfo + "\n")
+                + soused.dlouhyPopis(plan.isMaBryleNasazene());
+    }
+
+    private static String prohledni(HerniPlan plan, String... parametry) {
+        Prostor prostor = plan.getAktualniProstor();
+        if (parametry.length == 0 || parametry[0].equals("mistnost") || parametry[0].equals(prostor.getNazev())) {
+            return prostor.dlouhyPopis(plan.isMaBryleNasazene());
+        }
+
+        String misto = String.join("_", parametry);
+
+        if (prostor.getNazev().equals("hospoda") && (misto.equals("lavice") || misto.equals("zem"))) {
+            List<Vec> nalezene = prostor.odkryjVeciVMiste(misto);
+            if (!nalezene.isEmpty()) {
+                return "Nahmatal jsi: " + nalezene.get(0).getNazev()
+                        + ". (Sebrat muzes prikazem 'vezmi " + nalezene.get(0).getNazev() + "')";
+            }
+            return "Tady uz nic neni.";
+        }
+
+        if (prostor.getNazev().equals("park") && misto.equals("kos")) {
+            if (plan.getOpilost() < 3) {
+                return "Do kose se hrabat nebudes. (Na tohle bys musel byt vic opily.)";
+            }
+            List<Vec> nalezene = prostor.odkryjVeciVMiste("kos");
+            if (!nalezene.isEmpty()) {
+                return "Pohrabal ses v odpadkovem kosi a nasel jsi svoje klice od domu! ('vezmi klice')";
+            }
+            return "V kosi uz nic dalsiho neni.";
+        }
+
+        if (prostor.getNazev().equals("zastavka") && (misto.equals("rad") || misto.equals("jizdni_rad"))) {
+            if (!plan.isMaBryleNasazene()) {
+                return "Bez bryli pismena na jizdnim radu vubec neprectes.";
+            }
+            return "Jizdni rad: Linka c. 14 jede primo smer Domov (jizdenka stoji 30 Kc). Pockej prikazem 'cekej'.";
+        }
+
+        if (prostor.getNazev().equals("zkratka") && misto.equals("trni")) {
+            String tahInfo = plan.zpracujTah(true, 1);
+            if (!plan.isMaBryleNasazene()) {
+                return (tahInfo.isEmpty() ? "" : tahInfo + "\n") + "Bez bryli jsi nahmatal jen trni a blato.";
+            }
+            plan.setHledaniVTrni(plan.getHledaniVTrni() + 1);
+            if (plan.getHledaniVTrni() >= 2) {
+                List<Vec> nalezene = prostor.odkryjVeciVMiste("trni");
+                if (!nalezene.isEmpty()) {
+                    return (tahInfo.isEmpty() ? "" : tahInfo + "\n")
+                            + "V hustem trni se neco zalesklo - nasel jsi vencovy_klice! ('vezmi vencovy_klice')";
+                }
+            }
+            return (tahInfo.isEmpty() ? "" : tahInfo + "\n")
+                    + "Prohledavas trni, ale zatim jsi nasel jen vetvicky. Zkus to jeste jednou.";
+        }
+
+        return "Na tomto miste nic zvlastniho neni.";
+    }
+
+    private static String vezmi(HerniPlan plan, String... parametry) {
+        if (parametry.length == 0) {
+            return "Co mam sebrat?";
+        }
+        String nazevVeci = parametry[0];
+        Prostor prostor = plan.getAktualniProstor();
+
+        Vec vec = prostor.vyberVec(nazevVeci);
+        if (vec == null) {
+            return "Tento predmet tady neni.";
+        }
+        if (!vec.jePrenositelna()) {
+            prostor.vlozVec(vec);
+            return "Tento predmet se neda sebrat.";
+        }
+
+        plan.getKosicek().vloz(vec);
+        if (vec.getNazev().equals("drobne")) {
+            plan.setDrobne(plan.getHodnotaDrobnych());
+            return "Sebral jsi drobne (" + plan.getHodnotaDrobnych() + " Kc). Ted si muzes u baru koupit dve piva!";
+        }
+        return "Sebral jsi " + vec.getNazev() + ".";
+    }
+
+    private static String poloz(HerniPlan plan, String... parametry) {
+        if (parametry.length == 0) {
+            return "Co mam polozit?";
+        }
+        String nazevVeci = parametry[0];
+        Vec vec = plan.getKosicek().odeber(nazevVeci);
+        if (vec == null) {
+            return "Tento predmet nemas u sebe.";
+        }
+        if (nazevVeci.equals("drobne")) {
+            plan.setDrobne(0);
+        }
+        plan.getAktualniProstor().vlozVec(vec);
+        return "Polozil jsi " + vec.getNazev() + ".";
+    }
+
+    private static String mluv(HerniPlan plan, String... parametry) {
+        if (parametry.length == 0) {
+            return "S kym mam mluvit?";
+        }
+        return DialogManager.zahajDialog(plan, parametry[0]);
+    }
+
+    private static String pouzij(HerniPlan plan, String... parametry) {
+        if (parametry.length == 0) {
+            return "Jaky predmet chces pouzit?";
+        }
+        String nazevVeci = parametry[0];
+        String objekt = parametry.length > 1 ? parametry[1] : "";
+
+        Vec vec = plan.getKosicek().vratVec(nazevVeci);
+        if (vec == null) {
+            return "Tento predmet nemas u sebe.";
+        }
+
+        if (nazevVeci.equals("bryle")) {
+            if (plan.isMaBryleNasazene()) {
+                return "Bryle uz mas nasazene.";
+            }
+            plan.setMaBryleNasazene(true);
+            return "Nasadil sis bryle. Svet kolem tebe se konecne zaostril!";
+        }
+
+        if (nazevVeci.equals("klice")) {
+            if (!plan.getAktualniProstor().getNazev().equals("domov")
+                    || (!objekt.isEmpty() && !objekt.equals("dvere"))) {
+                return "Tento predmet zde nemuzes pouzit.";
+            }
+            if (!plan.isMaBryleNasazene()) {
+                return "Bez bryli v te tme netrefis zamek!";
+            }
+            plan.setDvereDomuOdemcene(true);
+            plan.setStavKonce(plan.maPenezenku() ? StavKonce.DOBRY_KONEC : StavKonce.NEUPLNY_KONEC);
+            return "Odemkl jsi dvere sveho domu a vstoupil dovnitr!";
+        }
+
+        if (vec.isSpotrebovatelna() && (vec.getTyp() == TypVeci.JIDLO || vec.getTyp() == TypVeci.NAPOJ)) {
+            if (nazevVeci.equals("klobasa")) {
+                return "Klobasu radsi schovej pro psa Brutuse ('dej klobasa brutus').";
+            }
+            plan.getKosicek().odeber(nazevVeci);
+            plan.zmenTeplo(vec.getZmenaTepla());
+            plan.zmenOpilost(vec.getZmenaOpilosti());
+            return "Spotreboval jsi " + nazevVeci + " (teplo " + formatDelta(vec.getZmenaTepla())
+                    + ", opilost " + formatDelta(vec.getZmenaOpilosti()) + ").";
+        }
+
+        if (nazevVeci.equals("bunda")) {
+            return "Teplou bundu uz mas na sobe, venku ti ted bude ubyvat teplo jen kazdy druhy tah.";
+        }
+
+        return "Tento predmet nelze pouzit.";
+    }
+
+    private static String dej(HerniPlan plan, String... parametry) {
+        if (parametry.length < 2) {
+            return "Pouziti: dej <predmet> <postava>";
+        }
+        String nazevVeci = parametry[0].equals("klobasu") ? "klobasa" : parametry[0];
+        String jmenoPostavy = parametry[1];
+
+        if (!plan.getKosicek().obsahuje(nazevVeci)) {
+            return "Tento predmet nemas u sebe.";
+        }
+        if (plan.getAktualniProstor().najdiPostavu(jmenoPostavy) == null) {
+            return "Nikdo takovy tu neni.";
+        }
+
+        if (nazevVeci.equals("pullitr") && jmenoPostavy.equals("pepa")) {
+            if (plan.isOdeselOknem()) {
+                return "Pepa: \"Vylezl jsi oknem, ted uz mi nic nenos.\"";
+            }
+            plan.getKosicek().odeber("pullitr");
+            plan.setOdevzdanePullitry(plan.getOdevzdanePullitry() + 1);
+            if (plan.getOdevzdanePullitry() >= 3) {
+                plan.setDvereHospodyOdemcene(true);
+                plan.getKosicek().vloz(Vec.vytvorSlivovici());
+                return "Dal jsi Pepovi posledni pullitr! Odemkl hlavni dvere a dal ti slivovici na cestu.";
+            }
+            return "Dal jsi Pepovi pullitr (" + plan.getOdevzdanePullitry() + "/3).";
+        }
+
+        if (nazevVeci.equals("pivo") && jmenoPostavy.equals("rada")) {
+            if (plan.getKosicek().spocitej("pivo") < 2) {
+                return "Rada: \"Kup dve piva, jedno pro me a jedno pro sebe, at si muzeme pripit!\"";
+            }
+            if (plan.getOpilost() + 1 >= 5) {
+                return "Rada: \"Tohle uz bys neprezil.\"";
+            }
+            plan.getKosicek().odeber("pivo");
+            plan.getKosicek().odeber("pivo");
+            plan.zmenOpilost(1);
+            plan.zmenTeplo(1);
+            plan.setRadaPoradil(true);
+            return "Dal jsi Radovi pivo a pripili jste si (+1 opilost, +1 teplo). Rada poradil: "
+                    + "klice jsou v parku v kosi (musis byt opily) a Mirek vrati penezenku jen strizlivejsimu.";
+        }
+
+        if (nazevVeci.equals("slivovice") && jmenoPostavy.equals("mirek")) {
+            plan.getKosicek().odeber("slivovice");
+            plan.setMirekVyresen(true);
+            if (plan.getOpilost() <= 2 && !plan.isPenezenkaVracena()) {
+                plan.setPenezenkaVracena(true);
+                plan.getKosicek().vloz(Vec.vytvorPenezenku());
+                return "Dal jsi Mirkovi slivovici. Uvolnil ti cestu a vratil ti tvoji penezenku (200 Kc)!";
+            }
+            return "Dal jsi Mirkovi slivovici a on ti uvolnil cesty z parku.";
+        }
+
+        if (nazevVeci.equals("klobasa") && jmenoPostavy.equals("brutus")) {
+            plan.getKosicek().odeber("klobasa");
+            if (plan.getOpilost() >= 3) {
+                return "Hodil jsi Brutusovi klobasu, ale protoze jsi moc opily, pes te vycitil a stejne zacal stekat!";
+            }
+            plan.setBrutusUklidnen(true);
+            return "Pes Brutus s chuti zhltl klobasu, zavrtel ocasem a necha te v klidu projit.";
+        }
+
+        if (nazevVeci.equals("vencovy_klice") && jmenoPostavy.equals("venca")) {
+            plan.getKosicek().odeber("vencovy_klice");
+            plan.setVencaSplnen(true);
+            plan.getKosicek().vloz(Vec.vytvorTermosku());
+            return "Dal jsi Vencovi jeho klice! Z vdecnosti ti venoval termosku s horkym cajem (+3 teplo, -1 opilost).";
+        }
+
+        return jmenoPostavy + " tento predmet nechce.";
+    }
+
+    static String kup(HerniPlan plan, String... parametry) {
+        if (parametry.length == 0) {
+            return "Co chces koupit?";
+        }
+        String zbozi = parametry[0];
+        String prostor = plan.getAktualniProstor().getNazev();
+
+        if (prostor.equals("hospoda") && zbozi.equals("pivo")) {
+            if (!plan.zaplatZDrobnych(30)) {
+                return "Nemas dostatek penez (potrebujes drobne ze zeme, 1 pivo stoji 30 Kc).";
+            }
+            plan.getKosicek().vloz(Vec.vytvorPivo());
+            return "Koupil jsi pivo za 30 Kc z drobnych.";
+        }
+
+        if (prostor.equals("kebab") && zbozi.equals("kebab")) {
+            if (!plan.zaplatZPenazenky(60)) {
+                return "Nemas dostatek penez (potrebujes penezenku a 60 Kc).";
+            }
+            plan.getKosicek().vloz(Vec.vytvorKebab());
+            return "Koupil jsi horky kebab za 60 Kc (zustatek v penezence: " + plan.getPenizeVPenezence() + " Kc).";
+        }
+
+        if (prostor.equals("kebab") && (zbozi.equals("klobasa") || zbozi.equals("klobasu"))) {
+            if (!plan.zaplatZPenazenky(20)) {
+                return "Nemas dostatek penez (potrebujes penezenku a 20 Kc).";
+            }
+            plan.getKosicek().vloz(Vec.vytvorKlobasu());
+            return "Koupil jsi klobasu za 20 Kc (zustatek v penezence: " + plan.getPenizeVPenezence() + " Kc).";
+        }
+
+        return "Tady nic takoveho nekoupis.";
+    }
+
+    private static String cekej(HerniPlan plan) {
+        Prostor prostor = plan.getAktualniProstor();
+        boolean venku = prostor.isVenkovni();
+        String tahInfo = plan.zpracujTah(venku, venku ? 1 : 0);
+
+        if (prostor.getNazev().equals("zastavka")) {
+            plan.setCekaniNaAutobus(plan.getCekaniNaAutobus() + 1);
+            if (plan.getCekaniNaAutobus() >= 3) {
+                return (tahInfo.isEmpty() ? "" : tahInfo + "\n")
+                        + "K zastavce prave prijel autobus! Nastup prikazem 'jdi domov'.";
+            }
+            return (tahInfo.isEmpty() ? "" : tahInfo + "\n")
+                    + "Cekas na zastavce v mrazu (" + plan.getCekaniNaAutobus() + "/3)...";
+        }
+
+        return (tahInfo.isEmpty() ? "" : tahInfo + "\n") + "Chvili jsi pockal.";
+    }
+
+    private static String inventar(HerniPlan plan) {
+        StringBuilder sb = new StringBuilder(plan.getKosicek().vratObsahText());
+        if (plan.isMaBryleNasazene()) {
+            sb.append("\nBryle: nasazene na ocich.");
+        }
+        if (plan.maPenezenku()) {
+            sb.append("\nPenize v penezence: ").append(plan.getPenizeVPenezence()).append(" Kc.");
+        }
+        if (plan.getDrobne() > 0) {
+            sb.append("\nDrobne v kapse: ").append(plan.getDrobne()).append(" Kc.");
+        }
+        return sb.toString();
+    }
+
+    private static String stav(HerniPlan plan) {
+        int opilost = plan.getOpilost();
+        String popisOpilosti = opilost <= 1 ? "strizlivy" : (opilost <= 3 ? "opily" : "hodne opily");
+        String teploText = opilost >= 3
+                ? "Je ti docela fajn. (Opily nevnimas skutecny mraz.)"
+                : plan.getTeplo() + "/10";
+
+        return "Teplo: " + teploText + "\nOpilost: " + opilost + "/5 (" + popisOpilosti + ")";
+    }
+
+    private static String ukoly(HerniPlan plan) {
+        StringBuilder sb = new StringBuilder("AKTIVNI UKOLY:\n");
+        sb.append("- Hlavni ukol (Dostat se domu): ")
+                .append("bryle [").append(plan.getKosicek().obsahuje("bryle") ? "SPLNENO" : "NESPLNENO").append("], ")
+                .append("klice [").append(plan.getKosicek().obsahuje("klice") ? "SPLNENO" : "NESPLNENO").append("], ")
+                .append("penezenka [").append(plan.maPenezenku() ? "SPLNENO" : "NESPLNENO").append("]\n");
+
+        if (plan.isUkolPullitryAktivni() || plan.isDvereHospodyOdemcene()) {
+            sb.append("- Vedlejsi ukol (Pullitry pro Pepu): ")
+                    .append(plan.isDvereHospodyOdemcene() ? "SPLNENO" : "NESPLNENO (" + plan.getOdevzdanePullitry() + "/3)")
+                    .append("\n");
+        }
+        if (plan.isUkolVencaAktivni() || plan.isVencaSplnen()) {
+            sb.append("- Vedlejsi ukol (Vencovy klice): ")
+                    .append(plan.isVencaSplnen() ? "SPLNENO" : "NESPLNENO")
+                    .append("\n");
+        }
+        return sb.toString().trim();
+    }
+
+    private static String napoveda(SeznamPrikazu platnePrikazy) {
+        StringBuilder typy = new StringBuilder();
+        for (TypVeci typ : TypVeci.values()) {
+            typy.append(typ.getCeskyNazev()).append(" ");
+        }
+        return "Cil hry: Dostat se z hospody domu, najit bryle, klice a penezenku a odemknout dvere.\n"
+                + "Muzes zadat tyto prikazy: " + platnePrikazy.vratNazvyPrikazu() + "\n"
+                + "Typy veci: " + typy.toString().trim();
+    }
+
+    private static String formatDelta(int d) {
+        return d >= 0 ? "+" + d : String.valueOf(d);
+    }
+}
+=== src/main/java/logika/Prostor.java ===
+package logika;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * Jedna lokalita ve hre. Obsahuje vychody, veci (viditelne i skryte) a postavy.
+ */
+public class Prostor {
+
+    private final String nazev;
+    private final String popis;
+    private final String rozmazanyPopis;
+    private final boolean venkovni;
+    private final Set<Prostor> vychody = new LinkedHashSet<>();
+    private final List<Vec> veci = new ArrayList<>();
+    private final List<Postava> postavy = new ArrayList<>();
+
+    public Prostor(String nazev, String popis, String rozmazanyPopis, boolean venkovni) {
+        this.nazev = nazev;
+        this.popis = popis;
+        this.rozmazanyPopis = rozmazanyPopis;
+        this.venkovni = venkovni;
+    }
+
+    public String getNazev() {
+        return nazev;
+    }
+
+    public boolean isVenkovni() {
+        return venkovni;
+    }
+
+    public void setVychod(Prostor soused) {
+        vychody.add(soused);
+    }
+
+    public Set<Prostor> getVychody() {
+        return Collections.unmodifiableSet(vychody);
+    }
+
+    public Prostor vratSousedniProstor(String nazevSouseda) {
+        for (Prostor soused : vychody) {
+            if (soused.getNazev().equals(nazevSouseda)) {
+                return soused;
+            }
+        }
+        return null;
+    }
+
+    public void vlozVec(Vec vec) {
+        veci.add(vec);
+    }
+
+    public boolean obsahujeViditelnouVec(String nazevVeci) {
+        for (Vec vec : veci) {
+            if (!vec.isSkryta() && vec.getNazev().equals(nazevVeci)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Odebere a vrati viditelnou vec z prostoru; kdyz tu neni, vrati null. */
+    public Vec vyberVec(String nazevVeci) {
+        for (int i = 0; i < veci.size(); i++) {
+            Vec vec = veci.get(i);
+            if (!vec.isSkryta() && vec.getNazev().equals(nazevVeci)) {
+                return veci.remove(i);
+            }
+        }
+        return null;
+    }
+
+    /** Odkryje vsechny skryte veci na zadanem miste (napr. "lavice", "kos") a vrati je. */
+    public List<Vec> odkryjVeciVMiste(String misto) {
+        List<Vec> nalezene = new ArrayList<>();
+        for (Vec vec : veci) {
+            if (misto.equals(vec.getSkrytaVMiste())) {
+                vec.odkryj();
+                nalezene.add(vec);
+            }
+        }
+        return nalezene;
+    }
+
+    public List<Vec> getVeci() {
+        return veci;
+    }
+
+    public void vlozPostavu(Postava postava) {
+        postavy.add(postava);
+    }
+
+    public Postava najdiPostavu(String jmeno) {
+        for (Postava postava : postavy) {
+            if (postava.getJmeno().equals(jmeno)) {
+                return postava;
+            }
+        }
+        return null;
+    }
+
+    public List<Postava> getPostavy() {
+        return Collections.unmodifiableList(postavy);
+    }
+
+    public String dlouhyPopis() {
+        return dlouhyPopis(true);
+    }
+
+    public String dlouhyPopis(boolean maBryle) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(nazev.toUpperCase()).append("\n");
+        sb.append(maBryle ? popis : rozmazanyPopis).append("\n");
+        sb.append("Vychody:");
+        for (Prostor soused : vychody) {
+            sb.append(" ").append(soused.getNazev());
+        }
+        if (nazev.equals("hospoda")) {
+            sb.append(" (nebo okno)");
+        }
+        sb.append("\nPostavy:");
+        boolean nejakaPostava = false;
+        for (Postava postava : postavy) {
+            if (postava.getJmeno().equals("sef")) {
+                continue; // sef spi uvnitr, dokud pes nezasteka
+            }
+            sb.append(" ").append(postava.getJmeno());
+            nejakaPostava = true;
+        }
+        if (!nejakaPostava) {
+            sb.append(" zadne");
+        }
+        sb.append("\nVeci:");
+        boolean nejakaVec = false;
+        if (maBryle) {
+            for (Vec vec : veci) {
+                if (!vec.isSkryta()) {
+                    sb.append(" ").append(vec.getNazev());
+                    nejakaVec = true;
+                }
+            }
+        }
+        if (!nejakaVec) {
+            sb.append(maBryle ? " zadne" : " (bez bryli nic poradne nevidis, zkus 'prohledni')");
+        }
+        return sb.toString();
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof Prostor)) {
+            return false;
+        }
+        Prostor druhy = (Prostor) o;
+        return Objects.equals(nazev, druhy.nazev);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(nazev);
+    }
+}
+
+=== src/main/java/logika/SeznamPrikazu.java ===
+package logika;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+public class SeznamPrikazu {
+
+    private final Map<String, IPrikaz> prikazy = new LinkedHashMap<>();
+
+    public void vlozPrikaz(IPrikaz prikaz) {
+        prikazy.put(prikaz.getNazev(), prikaz);
+    }
+
+    public boolean jePlatnyPrikaz(String nazev) {
+        return prikazy.containsKey(nazev);
+    }
+
+    public IPrikaz vratPrikaz(String nazev) {
+        return prikazy.get(nazev);
+    }
+
+    public String vratNazvyPrikazu() {
+        return String.join(", ", prikazy.keySet());
+    }
+}
+
+=== src/main/java/logika/SpravaUlozeni.java ===
+package logika;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Properties;
+
+/**
+ * Uklada a nacita pouze menici se stav hry do souboru uloziste_hry.properties.
+ */
+public class SpravaUlozeni {
+
+    private static final Path SOUBOR_ULOZENI = Paths.get("uloziste_hry.properties");
+
+    public static String ulozHru(HerniPlan plan) {
+        Properties props = new Properties();
+        props.setProperty("aktualniProstor", plan.getAktualniProstor().getNazev());
+        props.setProperty("teplo", String.valueOf(plan.getTeplo()));
+        props.setProperty("opilost", String.valueOf(plan.getOpilost()));
+        props.setProperty("penizeVPenezence", String.valueOf(plan.getPenizeVPenezence()));
+        props.setProperty("drobne", String.valueOf(plan.getDrobne()));
+        props.setProperty("pocetTahu", String.valueOf(plan.getPocetTahu()));
+        props.setProperty("pocetVenkovnichTahu", String.valueOf(plan.getPocetVenkovnichTahu()));
+        props.setProperty("cekaniNaAutobus", String.valueOf(plan.getCekaniNaAutobus()));
+        props.setProperty("hledaniVTrni", String.valueOf(plan.getHledaniVTrni()));
+        props.setProperty("odevzdanePullitry", String.valueOf(plan.getOdevzdanePullitry()));
+
+        props.setProperty("maBryleNasazene", String.valueOf(plan.isMaBryleNasazene()));
+        props.setProperty("dvereHospodyOdemcene", String.valueOf(plan.isDvereHospodyOdemcene()));
+        props.setProperty("odeselOknem", String.valueOf(plan.isOdeselOknem()));
+        props.setProperty("radaPoradil", String.valueOf(plan.isRadaPoradil()));
+        props.setProperty("mirekVyresen", String.valueOf(plan.isMirekVyresen()));
+        props.setProperty("penezenkaVracena", String.valueOf(plan.isPenezenkaVracena()));
+        props.setProperty("brutusUklidnen", String.valueOf(plan.isBrutusUklidnen()));
+        props.setProperty("vencaSplnen", String.valueOf(plan.isVencaSplnen()));
+        props.setProperty("ukolPullitryAktivni", String.valueOf(plan.isUkolPullitryAktivni()));
+        props.setProperty("ukolVencaAktivni", String.valueOf(plan.isUkolVencaAktivni()));
+        props.setProperty("dvereDomuOdemcene", String.valueOf(plan.isDvereDomuOdemcene()));
+
+        List<String> nazvyInventare = new ArrayList<>();
+        for (Vec v : plan.getKosicek().getVeci()) {
+            nazvyInventare.add(v.getNazev());
+        }
+        props.setProperty("inventar", String.join(",", nazvyInventare));
+
+        for (Prostor p : plan.getVsechnyProstory().values()) {
+            List<String> veciVProstoru = new ArrayList<>();
+            for (Vec v : p.getVeci()) {
+                veciVProstoru.add(v.getNazev() + ":" + (v.isSkryta() ? v.getSkrytaVMiste() : ""));
+            }
+            props.setProperty("prostor." + p.getNazev() + ".veci", String.join(",", veciVProstoru));
+        }
+
+        try (OutputStream os = Files.newOutputStream(SOUBOR_ULOZENI)) {
+            props.store(os, "Ulozeny stav hry Posledni pullitr");
+            return "Hra byla uspesne ulozena.";
+        } catch (IOException e) {
+            return "Chyba pri ukladani hry: " + e.getMessage();
+        }
+    }
+
+    public static String nactiHru(HerniPlan plan) {
+        if (!Files.exists(SOUBOR_ULOZENI)) {
+            return "Zadna ulozena hra nebyla nalezena.";
+        }
+        Properties props = new Properties();
+        try (InputStream is = Files.newInputStream(SOUBOR_ULOZENI)) {
+            props.load(is);
+        } catch (IOException e) {
+            return "Chyba pri nacitani hry: " + e.getMessage();
+        }
+
+        plan.resetujSvetZeSouboru();
+
+        Prostor cil = plan.getProstor(props.getProperty("aktualniProstor", "hospoda"));
+        if (cil != null) {
+            plan.setAktualniProstor(cil);
+        }
+        plan.setTeplo(Integer.parseInt(props.getProperty("teplo", "6")));
+        plan.setOpilost(Integer.parseInt(props.getProperty("opilost", "3")));
+        plan.setPenizeVPenezence(Integer.parseInt(props.getProperty("penizeVPenezence", "200")));
+        plan.setDrobne(Integer.parseInt(props.getProperty("drobne", "0")));
+        plan.setPocetTahu(Integer.parseInt(props.getProperty("pocetTahu", "0")));
+        plan.setPocetVenkovnichTahu(Integer.parseInt(props.getProperty("pocetVenkovnichTahu", "0")));
+        plan.setCekaniNaAutobus(Integer.parseInt(props.getProperty("cekaniNaAutobus", "0")));
+        plan.setHledaniVTrni(Integer.parseInt(props.getProperty("hledaniVTrni", "0")));
+        plan.setOdevzdanePullitry(Integer.parseInt(props.getProperty("odevzdanePullitry", "0")));
+
+        plan.setMaBryleNasazene(Boolean.parseBoolean(props.getProperty("maBryleNasazene", "false")));
+        plan.setDvereHospodyOdemcene(Boolean.parseBoolean(props.getProperty("dvereHospodyOdemcene", "false")));
+        plan.setOdeselOknem(Boolean.parseBoolean(props.getProperty("odeselOknem", "false")));
+        plan.setRadaPoradil(Boolean.parseBoolean(props.getProperty("radaPoradil", "false")));
+        plan.setMirekVyresen(Boolean.parseBoolean(props.getProperty("mirekVyresen", "false")));
+        plan.setPenezenkaVracena(Boolean.parseBoolean(props.getProperty("penezenkaVracena", "false")));
+        plan.setBrutusUklidnen(Boolean.parseBoolean(props.getProperty("brutusUklidnen", "false")));
+        plan.setVencaSplnen(Boolean.parseBoolean(props.getProperty("vencaSplnen", "false")));
+        plan.setUkolPullitryAktivni(Boolean.parseBoolean(props.getProperty("ukolPullitryAktivni", "false")));
+        plan.setUkolVencaAktivni(Boolean.parseBoolean(props.getProperty("ukolVencaAktivni", "false")));
+        plan.setDvereDomuOdemcene(Boolean.parseBoolean(props.getProperty("dvereDomuOdemcene", "false")));
+
+        for (Prostor p : plan.getVsechnyProstory().values()) {
+            p.getVeci().clear();
+            String zaznam = props.getProperty("prostor." + p.getNazev() + ".veci", "");
+            if (!zaznam.isBlank()) {
+                for (String polozka : zaznam.split(",")) {
+                    String[] casti = polozka.split(":", -1);
+                    Vec v = vytvorVecPodleNazvu(casti[0]);
+                    if (v != null) {
+                        if (casti.length > 1 && !casti[1].isBlank()) {
+                            v = new Vec(v.getNazev(), v.getPopis(), v.getTyp(), casti[1],
+                                    v.getZmenaTepla(), v.getZmenaOpilosti(), v.getCena(), v.isSpotrebovatelna());
+                        } else {
+                            v.odkryj();
+                        }
+                        p.vlozVec(v);
+                    }
+                }
+            }
+        }
+
+        plan.getKosicek().vymazVse();
+        String inv = props.getProperty("inventar", "");
+        if (!inv.isBlank()) {
+            for (String nazev : inv.split(",")) {
+                Vec v = vytvorVecPodleNazvu(nazev.trim());
+                if (v != null) {
+                    v.odkryj();
+                    plan.getKosicek().vloz(v);
+                }
+            }
+        }
+
+        return "Hra byla nactena.\n\n" + plan.getAktualniProstor().dlouhyPopis(plan.isMaBryleNasazene());
+    }
+
+    private static Vec vytvorVecPodleNazvu(String nazev) {
+        switch (nazev) {
+            case "bryle": return new Vec("bryle", "Tvoje dioptricke bryle.", TypVeci.OBLECENI, null, 0, 0, 0, false);
+            case "pullitr": return new Vec("pullitr", "Prazdny pivni pullitr.", TypVeci.UKOLOVA, null, 0, 0, 0, true);
+            case "drobne": return new Vec("drobne", "Drobne na pivo.", TypVeci.PENIZE, null, 0, 0, 0, true);
+            case "klice": return new Vec("klice", "Klice od domu.", TypVeci.KLIC, null, 0, 0, 0, false);
+            case "bunda": return new Vec("bunda", "Tepla zimni bunda.", TypVeci.OBLECENI, null, 0, 0, 0, false);
+            case "vencovy_klice": return new Vec("vencovy_klice", "Vencovy klice od auta.", TypVeci.UKOLOVA, null, 0, 0, 0, true);
+            case "pivo": return Vec.vytvorPivo();
+            case "slivovice": return Vec.vytvorSlivovici();
+            case "penezenka": return Vec.vytvorPenezenku();
+            case "kebab": return Vec.vytvorKebab();
+            case "klobasa": return Vec.vytvorKlobasu();
+            case "termoska": return Vec.vytvorTermosku();
+            default: return null;
+        }
+    }
+}
+
+=== src/main/java/logika/StavKonce.java ===
+package logika;
+
+public enum StavKonce {
+    HRA_BEZI,
+    DOBRY_KONEC,
+    NEUPLNY_KONEC,
+    PODCHLAZENI,
+    OMDLENI,
+    SPATNY_AUTOBUS,
+    UKONCENO_HRACEM
+}
+
+=== src/main/java/logika/TypVeci.java ===
+package logika;
+
+public enum TypVeci {
+    JIDLO("jidlo", true),
+    NAPOJ("napoj", true),
+    KLIC("klic", true),
+    OBLECENI("obleceni", true),
+    PENIZE("penize", true),
+    UKOLOVA("ukolova vec", true),
+    NABYTEK("nabytek", false);
+
+    private final String ceskyNazev;
+    private final boolean prenositelna;
+
+    TypVeci(String ceskyNazev, boolean prenositelna) {
+        this.ceskyNazev = ceskyNazev;
+        this.prenositelna = prenositelna;
+    }
+
+    public String getCeskyNazev() {
+        return ceskyNazev;
+    }
+
+    public boolean isPrenositelna() {
+        return prenositelna;
+    }
+}
+
+=== src/main/java/logika/Vec.java ===
+package logika;
+
+/**
+ * Predmet ve hre. Muze lezet v prostoru (viditelny nebo skryty) nebo byt v kosicku (inventari).
+ */
+public class Vec {
+
+    private final String nazev;
+    private final String popis;
+    private final TypVeci typ;
+    private final int zmenaTepla;
+    private final int zmenaOpilosti;
+    private final int cena;
+    private final boolean spotrebovatelna;
+    private String skrytaVMiste; // null nebo prazdne = viditelna primo v mistnosti
+
+    public Vec(String nazev, String popis, TypVeci typ, String skrytaVMiste,
+               int zmenaTepla, int zmenaOpilosti, int cena, boolean spotrebovatelna) {
+        this.nazev = nazev;
+        this.popis = popis;
+        this.typ = typ;
+        this.skrytaVMiste = (skrytaVMiste == null || skrytaVMiste.isBlank()) ? null : skrytaVMiste;
+        this.zmenaTepla = zmenaTepla;
+        this.zmenaOpilosti = zmenaOpilosti;
+        this.cena = cena;
+        this.spotrebovatelna = spotrebovatelna;
+    }
+
+    public String getNazev() {
+        return nazev;
+    }
+
+    public String getPopis() {
+        return popis;
+    }
+
+    public TypVeci getTyp() {
+        return typ;
+    }
+
+    public boolean jePrenositelna() {
+        return typ.isPrenositelna();
+    }
+
+    public int getZmenaTepla() {
+        return zmenaTepla;
+    }
+
+    public int getZmenaOpilosti() {
+        return zmenaOpilosti;
+    }
+
+    public int getCena() {
+        return cena;
+    }
+
+    public boolean isSpotrebovatelna() {
+        return spotrebovatelna;
+    }
+
+    public boolean isSkryta() {
+        return skrytaVMiste != null;
+    }
+
+    public String getSkrytaVMiste() {
+        return skrytaVMiste;
+    }
+
+    public void odkryj() {
+        this.skrytaVMiste = null;
+    }
+
+    /** Pomocne tovarni metody pro predmety ziskane behem hry (nakup / odmeny). */
+    public static Vec vytvorPivo() {
+        return new Vec("pivo", "Vychlazene tocene pivo z baru.", TypVeci.NAPOJ, null, 1, 1, 30, true);
+    }
+
+    public static Vec vytvorSlivovici() {
+        return new Vec("slivovice", "Domaci slivovice od Pepy. Hreje a potesi Mirka.", TypVeci.NAPOJ, null, 2, 2, 0, true);
+    }
+
+    public static Vec vytvorPenezenku() {
+        return new Vec("penezenka", "Tvoje penezenka s doklady a penezi.", TypVeci.PENIZE, null, 0, 0, 0, false);
+    }
+
+    public static Vec vytvorKebab() {
+        return new Vec("kebab", "Horky kebab od Aliho (+3 teplo, -1 opilost).", TypVeci.JIDLO, null, 3, -1, 60, true);
+    }
+
+    public static Vec vytvorKlobasu() {
+        return new Vec("klobasa", "Vonava klobasa od Aliho. Pes Brutus ji neodola.", TypVeci.JIDLO, null, 0, 0, 20, true);
+    }
+
+    public static Vec vytvorTermosku() {
+        return new Vec("termoska", "Termoska s horkym cajem od Vency (+3 teplo, -1 opilost).", TypVeci.NAPOJ, null, 3, -1, 0, true);
+    }
+}
+
+=== src/main/java/uiText/TextoveRozhrani.java ===
+package uiText;
+
+import java.util.Scanner;
+import logika.IHra;
+
+public class TextoveRozhrani {
+    private final IHra hra;
+    public TextoveRozhrani(IHra hra) { this.hra = hra; }
+    public void hraj() {
+        try (Scanner scanner = new Scanner(System.in)) {
+            System.out.println(hra.vratUvitani());
+            while (!hra.konecHry()) {
+                System.out.print("\n> ");
+                if (!scanner.hasNextLine()) break;
+                String odpoved = hra.zpracujPrikaz(scanner.nextLine());
+                System.out.println(odpoved);
+            }
+            System.out.println(hra.vratEpilog());
+        }
+    }
+}
+
+=== src/main/resources/svet.properties ===
+# Pocatecni stav Franty (GDD 1, 6.1, 6.2, 7.6)
+franta.teplo=6
+franta.opilost=3
+franta.start=hospoda
+penezenka.penize=200
+drobne.hodnota=60
+
+# Seznam lokalit (GDD 2, 3, 7.1)
+prostory=hospoda,park,kebab,dum_sefa,zastavka,zkratka,domov
+
+prostor.hospoda.popis=Hospoda U Zlateho kohouta. Vude kolem jsou stoly, bar, lavice, zamcene hlavni dvere a pootevrene okno.
+prostor.hospoda.rozmazany=Jsi v hospode, ale bez bryli vidis jen rozmazane tvary, stoly, lavici a tlumeny svetla.
+prostor.hospoda.venkovni=false
+prostor.hospoda.vychody=park
+
+prostor.park.popis=Zasnezeny park. Stoji tu lavicka a kos, odsud vedou cesty ke stanku s kebabem, na zastavku a zkratkou houstim.
+prostor.park.rozmazany=Venku je mraz. Vidis jen zasnezene obrysy lavicky, kose a neci postavu sedici v ceste.
+prostor.park.venkovni=true
+prostor.park.vychody=hospoda,kebab,zastavka,zkratka
+
+prostor.kebab.popis=Kebab stanek, ktery voni na celou ulici. Za pultem stoji prodavac Ali (kebab 60 Kc, klobasa 20 Kc).
+prostor.kebab.rozmazany=Citis vuni kebabu a vidis zarici stanek, ale ceny na tabuli neprectes.
+prostor.kebab.venkovni=true
+prostor.kebab.vychody=park,dum_sefa
+
+prostor.dum_sefa.popis=Zahrada u domu tveho sefa. Na plote visi tepla bunda a dvorek hlida pes Brutus.
+prostor.dum_sefa.rozmazany=Tmava zahrada s plotem. Ozyva se odsud tiche vrceni psa.
+prostor.dum_sefa.venkovni=true
+prostor.dum_sefa.vychody=kebab,domov
+
+prostor.zastavka.popis=Autobusova zastavka linky c. 14. Na sloupku visi jizdni rad (jizdenka stoji 30 Kc).
+prostor.zastavka.rozmazany=Autobusova zastavka. Viditelnost je mizerna, na jizdnim radu nerozeznas ani cislo linky.
+prostor.zastavka.venkovni=true
+prostor.zastavka.vychody=park,domov
+
+prostor.zkratka.popis=Zarostla pesina a huste trni. V krovi se plazi kamarad Venca a neco hleda.
+prostor.zkratka.rozmazany=Temne housti plne trni, sotva vidis pod nohy. Nekdo se tu hrabe v krovi.
+prostor.zkratka.venkovni=true
+prostor.zkratka.vychody=park,domov
+
+prostor.domov.popis=Predsin tveho domu. Pred tebou jsou zamcene vchodove dvere.
+prostor.domov.rozmazany=Jsi u vchodovych dveri sveho domu, ale bez bryli nevidis na zamek.
+prostor.domov.venkovni=false
+prostor.domov.vychody=dum_sefa,zastavka,zkratka
+
+# Predmety na zacatku hry: id -> nazev|popis|prostor|typ|skrytaMisto|teplo|opilost|cena|spotrebovatelna (GDD 4, 7.2)
+veci=bryle,pullitr1,pullitr2,pullitr3,drobne,klice,bunda,vencovy_klice
+
+vec.bryle.nazev=bryle
+vec.bryle.popis=Tvoje dioptricke bryle, diky kterym konecne poradne uvidis.
+vec.bryle.prostor=hospoda
+vec.bryle.typ=OBLECENI
+vec.bryle.skryta=lavice
+vec.bryle.teplo=0
+vec.bryle.opilost=0
+vec.bryle.cena=0
+vec.bryle.spotrebovatelna=false
+
+vec.pullitr1.nazev=pullitr
+vec.pullitr1.popis=Prazdny pivni pullitr ze stolu.
+vec.pullitr1.prostor=hospoda
+vec.pullitr1.typ=UKOLOVA
+vec.pullitr1.skryta=
+vec.pullitr1.teplo=0
+vec.pullitr1.opilost=0
+vec.pullitr1.cena=0
+vec.pullitr1.spotrebovatelna=true
+
+vec.pullitr2.nazev=pullitr
+vec.pullitr2.popis=Prazdny pivni pullitr ze stolu.
+vec.pullitr2.prostor=hospoda
+vec.pullitr2.typ=UKOLOVA
+vec.pullitr2.skryta=
+vec.pullitr2.teplo=0
+vec.pullitr2.opilost=0
+vec.pullitr2.cena=0
+vec.pullitr2.spotrebovatelna=true
+
+vec.pullitr3.nazev=pullitr
+vec.pullitr3.popis=Prazdny pivni pullitr ze stolu.
+vec.pullitr3.prostor=hospoda
+vec.pullitr3.typ=UKOLOVA
+vec.pullitr3.skryta=
+vec.pullitr3.teplo=0
+vec.pullitr3.opilost=0
+vec.pullitr3.cena=0
+vec.pullitr3.spotrebovatelna=true
+
+vec.drobne.nazev=drobne
+vec.drobne.popis=Hrste drobnych (60 Kc), ktere staci na dve piva v hospode.
+vec.drobne.prostor=hospoda
+vec.drobne.typ=PENIZE
+vec.drobne.skryta=zem
+vec.drobne.teplo=0
+vec.drobne.opilost=0
+vec.drobne.cena=0
+vec.drobne.spotrebovatelna=true
+
+vec.klice.nazev=klice
+vec.klice.popis=Klice od tveho domu, zapadle v odpadkovem kosi.
+vec.klice.prostor=park
+vec.klice.typ=KLIC
+vec.klice.skryta=kos
+vec.klice.teplo=0
+vec.klice.opilost=0
+vec.klice.cena=0
+vec.klice.spotrebovatelna=false
+
+vec.bunda.nazev=bunda
+vec.bunda.popis=Tepla zimni bunda povesena na plote. Venku diky ni klesa teplo jen kazdy druhy tah.
+vec.bunda.prostor=dum_sefa
+vec.bunda.typ=OBLECENI
+vec.bunda.skryta=
+vec.bunda.teplo=0
+vec.bunda.opilost=0
+vec.bunda.cena=0
+vec.bunda.spotrebovatelna=false
+
+vec.vencovy_klice.nazev=vencovy_klice
+vec.vencovy_klice.popis=Vencovy klice od auta, ztracene hluboko v trni.
+vec.vencovy_klice.prostor=zkratka
+vec.vencovy_klice.typ=UKOLOVA
+vec.vencovy_klice.skryta=trni
+vec.vencovy_klice.teplo=0
+vec.vencovy_klice.opilost=0
+vec.vencovy_klice.cena=0
+vec.vencovy_klice.spotrebovatelna=true
+
+# Postavy NPC (GDD 5, 7.3)
+postavy=pepa,rada,mirek,ali,brutus,sef,venca
+
+postava.pepa.popis=Hostinsky Pepa, prave zamyka hlavni dvere a sbira sklo.
+postava.pepa.prostor=hospoda
+
+postava.rada.popis=Kamarad Rada u baru, zna okoli a rad poradi za pivo.
+postava.rada.prostor=hospoda
+
+postava.mirek.popis=Bezdomovec Mirek, sedi primo v ceste a v ruce drzi tvoji penezenku.
+postava.mirek.prostor=park
+
+postava.ali.popis=Prodavac Ali, u stanku prodava kebab (60 Kc) a klobasu (20 Kc).
+postava.ali.prostor=kebab
+
+postava.brutus.popis=Velky hlidaci pes Brutus, pozorne hlida sefovu zahradu.
+postava.brutus.prostor=dum_sefa
+
+postava.sef.popis=Tvuj sef, normalne spi v dome, ale stekot psa ho okamzite vzbudi.
+postava.sef.prostor=dum_sefa
+
+postava.venca.popis=Kamarad Venca, ktery v trni zoufale hleda klice od auta.
+postava.venca.prostor=zkratka
+=== src/test/java/HraTest.java ===
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import logika.HerniPlan;
+import logika.Hra;
+import logika.Prostor;
+import logika.StavKonce;
+import logika.TypVeci;
+import logika.Vec;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+public class HraTest {
+
+    @AfterEach
+    public void uklidPoTestech() throws IOException {
+        Files.deleteIfExists(Paths.get("uloziste_hry.properties"));
+    }
+
+    @Test
+    public void testStartHry() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        assertFalse(hra.konecHry());
+        assertEquals("hospoda", plan.getAktualniProstor().getNazev());
+        assertEquals(6, plan.getTeplo());
+        assertEquals(3, plan.getOpilost());
+        assertFalse(plan.isMaBryleNasazene());
+    }
+
+    @Test
+    public void testCelyPruchodDobryKonec() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        // 1. Najit a nasadit bryle v hospode
+        hra.zpracujPrikaz("prohledni lavice");
+        hra.zpracujPrikaz("vezmi bryle");
+        hra.zpracujPrikaz("pouzij bryle");
+        assertTrue(plan.isMaBryleNasazene());
+
+        // 2. Ukol pullitry pro Pepu -> odemceni dveri a slivovice
+        hra.zpracujPrikaz("vezmi pullitr");
+        hra.zpracujPrikaz("vezmi pullitr");
+        hra.zpracujPrikaz("vezmi pullitr");
+        hra.zpracujPrikaz("mluv pepa");
+        hra.zpracujPrikaz("1");
+        assertTrue(plan.isDvereHospodyOdemcene());
+        assertTrue(plan.getKosicek().obsahuje("slivovice"));
+
+        // 3. Park: prohledat kos (opilost 3) -> klice, Mirek -> uvolnit cestu
+        hra.zpracujPrikaz("jdi park");
+        hra.zpracujPrikaz("prohledni kos");
+        hra.zpracujPrikaz("vezmi klice");
+        assertTrue(plan.getKosicek().obsahuje("klice"));
+
+        hra.zpracujPrikaz("mluv mirek");
+        hra.zpracujPrikaz("1");
+        assertTrue(plan.isMirekVyresen());
+
+        // 4. Pres kebab k domu sefa (po 3. tahu klesne opilost na 2), sebrat bundu
+        hra.zpracujPrikaz("jdi kebab");
+        hra.zpracujPrikaz("jdi dum_sefa");
+        assertEquals(2, plan.getOpilost());
+        hra.zpracujPrikaz("vezmi bunda");
+        assertTrue(plan.maBundu());
+
+        // 5. Zpet do parku za Mirkem ziskat penezenku (opilost <= 2)
+        hra.zpracujPrikaz("jdi kebab");
+        hra.zpracujPrikaz("jdi park");
+        hra.zpracujPrikaz("mluv mirek");
+        hra.zpracujPrikaz("3");
+        assertTrue(plan.maPenezenku());
+        assertEquals(200, plan.getPenizeVPenezence());
+
+        // 6. Koupit a snist kebab pro doplneni tepla a dojit az domu
+        hra.zpracujPrikaz("jdi kebab");
+        hra.zpracujPrikaz("kup kebab");
+        hra.zpracujPrikaz("pouzij kebab");
+        hra.zpracujPrikaz("jdi dum_sefa");
+        hra.zpracujPrikaz("jdi domov");
+        assertEquals("domov", plan.getAktualniProstor().getNazev());
+
+        // 7. Odemknout dvere klici s nasazenymi brylemi a penezenkou -> DOBRY_KONEC
+        hra.zpracujPrikaz("pouzij klice dvere");
+        assertTrue(hra.konecHry());
+        assertEquals(StavKonce.DOBRY_KONEC, plan.getStavKonce());
+    }
+
+    @Test
+    public void testNeuhranyKonecBezPenezenky() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        hra.zpracujPrikaz("prohledni lavice");
+        hra.zpracujPrikaz("vezmi bryle");
+        hra.zpracujPrikaz("pouzij bryle");
+        hra.zpracujPrikaz("jdi okno");
+        hra.zpracujPrikaz("prohledni kos");
+        hra.zpracujPrikaz("vezmi klice");
+
+        // Opiti s Mirkem uvolni cestu bez vraceni penezenky
+        plan.setOpilost(2);
+        hra.zpracujPrikaz("mluv mirek");
+        hra.zpracujPrikaz("2");
+        assertFalse(plan.maPenezenku());
+        plan.setOpilost(3); // zabrani 30% nahodnemu zamotani pri opilosti >= 4
+
+        hra.zpracujPrikaz("jdi kebab");
+        hra.zpracujPrikaz("jdi dum_sefa");
+        hra.zpracujPrikaz("jdi domov");
+        hra.zpracujPrikaz("pouzij klice dvere");
+
+        assertTrue(hra.konecHry());
+        assertEquals(StavKonce.NEUPLNY_KONEC, plan.getStavKonce());
+    }
+
+    @Test
+    public void testSpatnyAutobusBezBryli() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        hra.zpracujPrikaz("jdi okno");
+        plan.setMirekVyresen(true);
+        hra.zpracujPrikaz("jdi zastavka");
+        hra.zpracujPrikaz("cekej");
+        hra.zpracujPrikaz("cekej");
+        hra.zpracujPrikaz("cekej");
+        hra.zpracujPrikaz("jdi domov");
+
+        assertTrue(hra.konecHry());
+        assertEquals(StavKonce.SPATNY_AUTOBUS, plan.getStavKonce());
+    }
+
+    @Test
+    public void testPodchlazeniAOmdleni() {
+        Hra hraPodchlazeni = new Hra();
+        hraPodchlazeni.getHerniPlan().setTeplo(1);
+        hraPodchlazeni.zpracujPrikaz("jdi okno");
+        assertTrue(hraPodchlazeni.konecHry());
+        assertEquals(StavKonce.PODCHLAZENI, hraPodchlazeni.getHerniPlan().getStavKonce());
+
+        Hra hraOmdleni = new Hra();
+        hraOmdleni.zpracujPrikaz("prohledni zem");
+        hraOmdleni.zpracujPrikaz("vezmi drobne");
+        hraOmdleni.zpracujPrikaz("kup pivo");
+        hraOmdleni.zpracujPrikaz("kup pivo");
+        hraOmdleni.zpracujPrikaz("pouzij pivo");
+        hraOmdleni.zpracujPrikaz("pouzij pivo");
+        assertTrue(hraOmdleni.konecHry());
+        assertEquals(StavKonce.OMDLENI, hraOmdleni.getHerniPlan().getStavKonce());
+    }
+
+    @Test
+    public void testUlozeniANacteniHry() {
+        Hra hra = new Hra();
+        hra.zpracujPrikaz("prohledni lavice");
+        hra.zpracujPrikaz("vezmi bryle");
+        hra.zpracujPrikaz("pouzij bryle");
+        hra.zpracujPrikaz("uloz");
+
+        Hra novaHra = new Hra();
+        assertFalse(novaHra.getHerniPlan().isMaBryleNasazene());
+        novaHra.zpracujPrikaz("nacti");
+        assertTrue(novaHra.getHerniPlan().isMaBryleNasazene());
+        assertTrue(novaHra.getHerniPlan().getKosicek().obsahuje("bryle"));
+    }
+
+    @Test
+    public void testPrikazJdi() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        assertEquals("Kam mam jit?", hra.zpracujPrikaz("jdi"));
+        assertEquals("Timto smerem cesta nevede.", hra.zpracujPrikaz("jdi sever"));
+
+        // Zamcene hlavni dvere hospody
+        assertTrue(hra.zpracujPrikaz("jdi park").contains("Hlavni dvere jsou zamcene"));
+
+        // Okno bez dostatecne opilosti
+        plan.setOpilost(2);
+        assertTrue(hra.zpracujPrikaz("jdi okno").contains("Jsi moc strizlivy"));
+
+        // Okno s opilosti >= 3
+        plan.setOpilost(3);
+        String vystupOkno = hra.zpracujPrikaz("jdi okno");
+        assertTrue(vystupOkno.contains("Vylezl jsi oknem"));
+        assertTrue(plan.isOdeselOknem());
+        assertEquals("park", plan.getAktualniProstor().getNazev());
+
+        // Cesta z parku blokovana Mirkem
+        assertTrue(hra.zpracujPrikaz("jdi kebab").contains("Mirek sedi primo v ceste"));
+    }
+
+    @Test
+    public void testPrikazProhledni() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        // Prohledani mistnosti
+        assertEquals(plan.getAktualniProstor().dlouhyPopis(false), hra.zpracujPrikaz("prohledni"));
+        assertEquals("Na tomto miste nic zvlastniho neni.", hra.zpracujPrikaz("prohledni strop"));
+
+        // Skryte bryle pod lavici
+        assertTrue(hra.zpracujPrikaz("prohledni lavice").contains("bryle"));
+        assertEquals("Tady uz nic neni.", hra.zpracujPrikaz("prohledni lavice"));
+
+        // Kos v parku - nejdriv moc strizlivy, pak s opilosti 3
+        plan.setAktualniProstor(plan.getProstor("park"));
+        plan.setOpilost(2);
+        assertTrue(hra.zpracujPrikaz("prohledni kos").contains("Do kose se hrabat nebudes"));
+        plan.setOpilost(3);
+        assertTrue(hra.zpracujPrikaz("prohledni kos").contains("klice"));
+
+        // Jizdni rad na zastavce bez bryli a s brylemi
+        plan.setAktualniProstor(plan.getProstor("zastavka"));
+        assertTrue(hra.zpracujPrikaz("prohledni rad").contains("Bez bryli"));
+        plan.setMaBryleNasazene(true);
+        assertTrue(hra.zpracujPrikaz("prohledni rad").contains("Linka c. 14"));
+
+        // Trni ve zkratce (vyzaduje bryle a 2x prohledat)
+        plan.setAktualniProstor(plan.getProstor("zkratka"));
+        assertTrue(hra.zpracujPrikaz("prohledni trni").contains("jen vetvicky"));
+        assertTrue(hra.zpracujPrikaz("prohledni trni").contains("vencovy_klice"));
+    }
+
+    @Test
+    public void testPrikazVezmiAPoloz() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        assertEquals("Co mam sebrat?", hra.zpracujPrikaz("vezmi"));
+        assertEquals("Tento predmet tady neni.", hra.zpracujPrikaz("vezmi neexistujici"));
+
+        // Neprenositelny predmet (NABYTEK)
+        Prostor hospoda = plan.getAktualniProstor();
+        hospoda.vlozVec(new Vec("stul", "Tezky dubovy stul.", TypVeci.NABYTEK, null, 0, 0, 0, false));
+        assertEquals("Tento predmet se neda sebrat.", hra.zpracujPrikaz("vezmi stul"));
+
+        // Sebrani a polozeni drobnych
+        hra.zpracujPrikaz("prohledni zem");
+        assertTrue(hra.zpracujPrikaz("vezmi drobne").contains("Sebral jsi drobne"));
+        assertTrue(plan.getKosicek().obsahuje("drobne"));
+        assertEquals(60, plan.getDrobne());
+
+        assertEquals("Co mam polozit?", hra.zpracujPrikaz("poloz"));
+        assertEquals("Tento predmet nemas u sebe.", hra.zpracujPrikaz("poloz klice"));
+        assertEquals("Polozil jsi drobne.", hra.zpracujPrikaz("poloz drobne"));
+        assertFalse(plan.getKosicek().obsahuje("drobne"));
+        assertEquals(0, plan.getDrobne());
+    }
+
+    @Test
+    public void testPrikazMluv() {
+        Hra hra = new Hra();
+
+        assertEquals("S kym mam mluvit?", hra.zpracujPrikaz("mluv"));
+        assertEquals("Nikdo takovy tu neni.", hra.zpracujPrikaz("mluv duch"));
+
+        // Pepa bez bryli odmita mluvit
+        assertTrue(hra.zpracujPrikaz("mluv pepa").contains("Bez bryli"));
+
+        // Zahajeni a ukonceni rozhovoru s Radou (volba 0)
+        assertTrue(hra.zpracujPrikaz("mluv rada").contains("Rada sedi u baru"));
+        assertEquals("Ukoncil jsi rozhovor.", hra.zpracujPrikaz("0"));
+    }
+
+
+    @Test
+    public void testPrikazPouzij() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        assertEquals("Jaky predmet chces pouzit?", hra.zpracujPrikaz("pouzij"));
+        assertEquals("Tento predmet nemas u sebe.", hra.zpracujPrikaz("pouzij bryle"));
+
+        // Nasazeni bryli
+        hra.zpracujPrikaz("prohledni lavice");
+        hra.zpracujPrikaz("vezmi bryle");
+        assertTrue(hra.zpracujPrikaz("pouzij bryle").contains("Nasadil sis bryle"));
+        assertEquals("Bryle uz mas nasazene.", hra.zpracujPrikaz("pouzij bryle"));
+
+        // Klobasa nejde snist, patri psovi
+        plan.getKosicek().vloz(Vec.vytvorKlobasu());
+        assertTrue(hra.zpracujPrikaz("pouzij klobasa").contains("Brutuse"));
+
+        // Klice mimo domov nefunguji
+        plan.getKosicek().vloz(new Vec("klice", "Klice od domu.", TypVeci.KLIC, null, 0, 0, 0, false));
+        assertEquals("Tento predmet zde nemuzes pouzit.", hra.zpracujPrikaz("pouzij klice dvere"));
+    }
+
+    @Test
+    public void testPrikazDej() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        assertEquals("Pouziti: dej <predmet> <postava>", hra.zpracujPrikaz("dej"));
+        assertEquals("Tento predmet nemas u sebe.", hra.zpracujPrikaz("dej pullitr pepa"));
+
+        hra.zpracujPrikaz("vezmi pullitr");
+        assertEquals("Nikdo takovy tu neni.", hra.zpracujPrikaz("dej pullitr mirek"));
+
+        // Pepa nechce bryle
+        hra.zpracujPrikaz("prohledni lavice");
+        hra.zpracujPrikaz("vezmi bryle");
+        assertEquals("pepa tento predmet nechce.", hra.zpracujPrikaz("dej bryle pepa"));
+
+        // Predani 3 pullitru Pepovi odemkne dvere a prida slivovici
+        assertTrue(hra.zpracujPrikaz("dej pullitr pepa").contains("1/3"));
+        hra.zpracujPrikaz("vezmi pullitr");
+        assertTrue(hra.zpracujPrikaz("dej pullitr pepa").contains("2/3"));
+        hra.zpracujPrikaz("vezmi pullitr");
+        assertTrue(hra.zpracujPrikaz("dej pullitr pepa").contains("Odemkl hlavni dvere"));
+        assertTrue(plan.isDvereHospodyOdemcene());
+        assertTrue(plan.getKosicek().obsahuje("slivovice"));
+
+        // Predani klobasy psovi Brutusovi (pri opilosti < 3 ho uklidni)
+        plan.setAktualniProstor(plan.getProstor("dum_sefa"));
+        plan.setOpilost(2);
+        plan.getKosicek().vloz(Vec.vytvorKlobasu());
+        assertTrue(hra.zpracujPrikaz("dej klobasa brutus").contains("zavrtel ocasem"));
+        assertTrue(plan.isBrutusUklidnen());
+    }
+
+    @Test
+    public void testPrikazKup() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        assertEquals("Co chces koupit?", hra.zpracujPrikaz("kup"));
+        assertEquals("Tady nic takoveho nekoupis.", hra.zpracujPrikaz("kup kebab"));
+
+        // Nakup piva v hospode z drobnych
+        assertTrue(hra.zpracujPrikaz("kup pivo").contains("Nemas dostatek penez"));
+        hra.zpracujPrikaz("prohledni zem");
+        hra.zpracujPrikaz("vezmi drobne");
+        assertTrue(hra.zpracujPrikaz("kup pivo").contains("Koupil jsi pivo"));
+        assertEquals(30, plan.getDrobne());
+
+        // Nakup kebabu a klobasy u stanku z penezenky
+        plan.setAktualniProstor(plan.getProstor("kebab"));
+        assertTrue(hra.zpracujPrikaz("kup kebab").contains("Nemas dostatek penez"));
+        plan.getKosicek().vloz(Vec.vytvorPenezenku());
+        assertTrue(hra.zpracujPrikaz("kup kebab").contains("Koupil jsi horky kebab"));
+        assertTrue(hra.zpracujPrikaz("kup klobasa").contains("Koupil jsi klobasu"));
+        assertEquals(120, plan.getPenizeVPenezence());
+    }
+
+    @Test
+    public void testPrikazCekej() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        // Cekani uvnitr hospody
+        assertEquals("Chvili jsi pockal.", hra.zpracujPrikaz("cekej"));
+
+        // Cekani na autobus na zastavce (3x)
+        plan.setAktualniProstor(plan.getProstor("zastavka"));
+        assertTrue(hra.zpracujPrikaz("cekej").contains("1/3"));
+        assertTrue(hra.zpracujPrikaz("cekej").contains("2/3"));
+        assertTrue(hra.zpracujPrikaz("cekej").contains("prave prijel autobus"));
+    }
+
+
+    @Test
+    public void testInformacniPrikazyInventarStavUkolyNapoveda() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        hra.zpracujPrikaz("prohledni lavice");
+        hra.zpracujPrikaz("vezmi bryle");
+        hra.zpracujPrikaz("pouzij bryle");
+
+        // inventar
+        String inv = hra.zpracujPrikaz("inventar");
+        assertTrue(inv.contains("bryle"));
+        assertTrue(inv.contains("nasazene na ocich"));
+
+        // stav (pri opilosti 3 maskuje teplo, pri 2 ukaze cislo)
+        assertTrue(hra.zpracujPrikaz("stav").contains("Je ti docela fajn"));
+        plan.setOpilost(2);
+        assertTrue(hra.zpracujPrikaz("stav").contains("Teplo: 6/10"));
+
+        // ukoly
+        String ukoly = hra.zpracujPrikaz("ukoly");
+        assertTrue(ukoly.contains("bryle [SPLNENO]"));
+        assertTrue(ukoly.contains("klice [NESPLNENO]"));
+
+        // napoveda
+        String napoveda = hra.zpracujPrikaz("napoveda");
+        assertTrue(napoveda.contains("jdi"));
+        assertTrue(napoveda.contains("inventar"));
+        assertTrue(napoveda.contains("Typy veci:"));
+    }
+
+    @Test
+    public void testPrikazyUlozNactiAKonec() {
+        Hra hra = new Hra();
+        HerniPlan plan = hra.getHerniPlan();
+
+        assertEquals("Zadna ulozena hra nebyla nalezena.", hra.zpracujPrikaz("nacti"));
+        assertEquals("Hra byla uspesne ulozena.", hra.zpracujPrikaz("uloz"));
+
+        plan.setTeplo(2);
+        assertTrue(hra.zpracujPrikaz("nacti").contains("Hra byla nactena."));
+        assertEquals(6, plan.getTeplo());
+
+        assertEquals("Hra ukoncena prikazem konec.", hra.zpracujPrikaz("konec"));
+        assertTrue(hra.konecHry());
+        assertEquals(StavKonce.UKONCENO_HRACEM, plan.getStavKonce());
+    }
+}
+

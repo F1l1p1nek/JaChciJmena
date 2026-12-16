@@ -57,12 +57,8 @@ public class Prostor {
     }
 
     public boolean obsahujeViditelnouVec(String nazevVeci) {
-        for (Vec vec : veci) {
-            if (!vec.isSkryta() && vec.getNazev().equals(nazevVeci)) {
-                return true;
-            }
-        }
-        return false;
+        return veci.stream()
+                .anyMatch(vec -> !vec.isSkryta() && vec.getNazev().equals(nazevVeci));
     }
 
     /** Odebere a vrati viditelnou vec z prostoru; kdyz tu neni, vrati null. */
